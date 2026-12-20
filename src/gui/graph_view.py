@@ -25,21 +25,21 @@ import customtkinter as ctk
 from src.gui.graph_render import GraphRenderer
 
 GRAPH_THEME = {
-    "canvas_bg": "#F7F7FA",
+    "canvas_bg": "#F8FAFA",
     "dot_grid": "#D8DCE8",          # Crisp subtle grid
-    "node_regular": "#3A4052",      # Dark solid slate (High contrast!)
-    "node_hub": "#8E7CC3",          # Accent lavender/purple
-    "node_highlight": "#E0A84F",    # Warm amber for focus/selection
-    "node_search": "#E0A84F",       # Warm amber for search matches
+    "node_regular": "#3C5264",      # Dark solid slate (High contrast!)
+    "node_hub": "#186454",          # Accent lavender/purple
+    "node_highlight": "#C47326",    # Warm amber for focus/selection
+    "node_search": "#C47326",       # Warm amber for search matches
     "node_dimmed": "#969EB2",       # Noticeable matte gray for non-connected
-    "edge_default": "#6B7285",      # Crisp dark slate hairline edge (High contrast!)
-    "edge_highlight": "#8E7CC3",    # Active edge purple
+    "edge_default": "#7E9297",      # Crisp dark slate hairline edge (High contrast!)
+    "edge_highlight": "#186454",    # Active edge purple
     "edge_dimmed": "#C2C6D4",       # Subdued faded edge
-    "text_primary": "#2D3140",      # Dark slate
-    "text_muted": "#474E61",        # Muted slate (darker for high readability)
-    "tooltip_bg": "#2D3140",        # Dark slate matte card
+    "text_primary": "#202E33",      # Dark slate
+    "text_muted": "#43565D",        # Muted slate (darker for high readability)
+    "tooltip_bg": "#202E33",        # Dark slate matte card
     "tooltip_border": "#3E4354",
-    "badge_bg": "#F0F1F6",
+    "badge_bg": "#F7F9F9",
 }
 
 
@@ -108,7 +108,7 @@ class GraphView(ctk.CTkFrame):
 
         # Interactive Spectrum Color Palette State
         self.target_color_mode = "node"  # "node" | "hub" | "link"
-        self.spec_w = 260
+        self.spec_w = 148
         self.spec_h = 24
         self.spec_img = self._generate_spectrum_image(self.spec_w, self.spec_h)
         self.spec_photo = ImageTk.PhotoImage(self.spec_img)
@@ -128,8 +128,8 @@ class GraphView(ctk.CTkFrame):
         self.grid_columnconfigure(0, weight=1)
 
         # 1. Sleek Top Toolbar
-        self.toolbar = ctk.CTkFrame(self, fg_color="#FFFFFF", height=38, corner_radius=6, border_width=1, border_color="#E2E4EC")
-        self.toolbar.grid(row=0, column=0, sticky="ew", padx=6, pady=(6, 2))
+        self.toolbar = ctk.CTkFrame(self, fg_color="#FFFFFF", height=38, corner_radius=0, border_width=0, border_color="#DBE3E2")
+        self.toolbar.grid(row=0, column=0, sticky="ew", padx=4, pady=(4, 0))
         self.toolbar.grid_columnconfigure(1, weight=1)
 
         # Title & Count Badge
@@ -138,7 +138,7 @@ class GraphView(ctk.CTkFrame):
 
         lbl_title = ctk.CTkLabel(
             left_box,
-            text="Graph View",
+            text="Citations",
             font=ctk.CTkFont(size=12, weight="bold"),
             text_color=GRAPH_THEME["text_primary"]
         )
@@ -146,15 +146,22 @@ class GraphView(ctk.CTkFrame):
 
         self.lbl_stats = ctk.CTkLabel(
             left_box,
-            text="Ready",
+            text="",
             font=ctk.CTkFont(size=11),
-            fg_color=GRAPH_THEME["badge_bg"],
+            fg_color="transparent",
             text_color=GRAPH_THEME["text_muted"],
             corner_radius=4,
             padx=6,
             pady=1
         )
-        self.lbl_stats.pack(side="left")
+
+
+        def fit_stats(event):
+            if event.width >= 480 * ctk.ScalingTracker.get_widget_scaling(self):
+                self.lbl_stats.pack(side="left")
+            else:
+                self.lbl_stats.pack_forget()
+        self.toolbar.bind("<Configure>",fit_stats,add="+")
 
         # Minimal Controls on Right
         btn_box = ctk.CTkFrame(self.toolbar, fg_color="transparent")
@@ -166,8 +173,8 @@ class GraphView(ctk.CTkFrame):
             width=26,
             height=26,
             font=ctk.CTkFont(size=13, weight="bold"),
-            fg_color="#ECEEF4",
-            hover_color="#DFE2EC",
+            fg_color="#EEF3F2",
+            hover_color="#DEE9E6",
             text_color=GRAPH_THEME["text_primary"],
             command=lambda: self._zoom_step(1.25)
         )
@@ -179,8 +186,8 @@ class GraphView(ctk.CTkFrame):
             width=26,
             height=26,
             font=ctk.CTkFont(size=13, weight="bold"),
-            fg_color="#ECEEF4",
-            hover_color="#DFE2EC",
+            fg_color="#EEF3F2",
+            hover_color="#DEE9E6",
             text_color=GRAPH_THEME["text_primary"],
             command=lambda: self._zoom_step(0.8)
         )
@@ -192,8 +199,8 @@ class GraphView(ctk.CTkFrame):
             width=32,
             height=26,
             font=ctk.CTkFont(size=11),
-            fg_color="#ECEEF4",
-            hover_color="#DFE2EC",
+            fg_color="#EEF3F2",
+            hover_color="#DEE9E6",
             text_color=GRAPH_THEME["text_primary"],
             command=self.fit_view
         )
@@ -205,8 +212,8 @@ class GraphView(ctk.CTkFrame):
             width=46,
             height=26,
             font=ctk.CTkFont(size=11),
-            fg_color="#ECEEF4",
-            hover_color="#DFE2EC",
+            fg_color="#EEF3F2",
+            hover_color="#DEE9E6",
             text_color=GRAPH_THEME["text_primary"],
             command=self.recompute_layout
         )
@@ -214,12 +221,12 @@ class GraphView(ctk.CTkFrame):
 
         self.btn_settings = ctk.CTkButton(
             btn_box,
-            text="Settings & Palette",
-            width=115,
+            text="Style",
+            width=50,
             height=26,
             font=ctk.CTkFont(size=11),
-            fg_color="#ECEEF4",
-            hover_color="#DFE2EC",
+            fg_color="#EEF3F2",
+            hover_color="#DEE9E6",
             text_color=GRAPH_THEME["text_primary"],
             command=self.toggle_settings_panel
         )
@@ -229,9 +236,9 @@ class GraphView(ctk.CTkFrame):
         self.settings_card = ctk.CTkFrame(
             self,
             fg_color="#FFFFFF",
-            corner_radius=6,
+            corner_radius=4,
             border_width=1,
-            border_color="#E2E4EC"
+            border_color="#DBE3E2"
         )
         self.settings_card.grid_columnconfigure((0, 1, 2, 3), weight=1)
 
@@ -240,7 +247,7 @@ class GraphView(ctk.CTkFrame):
         box_size.grid(row=0, column=0, padx=6, pady=4, sticky="ew")
         self.lbl_size = ctk.CTkLabel(box_size, text="Node Size: 9px", font=ctk.CTkFont(size=11), text_color=GRAPH_THEME["text_muted"])
         self.lbl_size.pack(anchor="w")
-        self.slider_size = ctk.CTkSlider(box_size, from_=4, to=22, number_of_steps=18, fg_color="#ECEEF4", progress_color="#8E7CC3", button_color="#8E7CC3", button_hover_color="#7B68B3", height=14, command=self._on_size_slider)
+        self.slider_size = ctk.CTkSlider(box_size, from_=4, to=22, number_of_steps=18, fg_color="#EEF3F2", progress_color="#186454", button_color="#186454", button_hover_color="#114A40", height=14, command=self._on_size_slider)
         self.slider_size.set(self.setting_node_size)
         self.slider_size.pack(fill="x", pady=(2, 0))
 
@@ -249,7 +256,7 @@ class GraphView(ctk.CTkFrame):
         box_dist.grid(row=0, column=1, padx=6, pady=4, sticky="ew")
         self.lbl_dist = ctk.CTkLabel(box_dist, text="Distance: 170", font=ctk.CTkFont(size=11), text_color=GRAPH_THEME["text_muted"])
         self.lbl_dist.pack(anchor="w")
-        self.slider_dist = ctk.CTkSlider(box_dist, from_=80, to=320, number_of_steps=24, fg_color="#ECEEF4", progress_color="#8E7CC3", button_color="#8E7CC3", button_hover_color="#7B68B3", height=14, command=self._on_dist_slider)
+        self.slider_dist = ctk.CTkSlider(box_dist, from_=80, to=320, number_of_steps=24, fg_color="#EEF3F2", progress_color="#186454", button_color="#186454", button_hover_color="#114A40", height=14, command=self._on_dist_slider)
         self.slider_dist.set(self.setting_distance)
         self.slider_dist.pack(fill="x", pady=(2, 0))
 
@@ -258,7 +265,7 @@ class GraphView(ctk.CTkFrame):
         box_rep.grid(row=0, column=2, padx=6, pady=4, sticky="ew")
         self.lbl_repel = ctk.CTkLabel(box_rep, text="Repel: 14.0k", font=ctk.CTkFont(size=11), text_color=GRAPH_THEME["text_muted"])
         self.lbl_repel.pack(anchor="w")
-        self.slider_repel = ctk.CTkSlider(box_rep, from_=4000, to=35000, number_of_steps=31, fg_color="#ECEEF4", progress_color="#8E7CC3", button_color="#8E7CC3", button_hover_color="#7B68B3", height=14, command=self._on_repel_slider)
+        self.slider_repel = ctk.CTkSlider(box_rep, from_=4000, to=35000, number_of_steps=31, fg_color="#EEF3F2", progress_color="#186454", button_color="#186454", button_hover_color="#114A40", height=14, command=self._on_repel_slider)
         self.slider_repel.set(self.setting_repel)
         self.slider_repel.pack(fill="x", pady=(2, 0))
 
@@ -267,7 +274,7 @@ class GraphView(ctk.CTkFrame):
         box_grav.grid(row=0, column=3, padx=6, pady=4, sticky="ew")
         self.lbl_grav = ctk.CTkLabel(box_grav, text="Center: 0.0008", font=ctk.CTkFont(size=11), text_color=GRAPH_THEME["text_muted"])
         self.lbl_grav.pack(anchor="w")
-        self.slider_grav = ctk.CTkSlider(box_grav, from_=0.0001, to=0.0050, number_of_steps=25, fg_color="#ECEEF4", progress_color="#8E7CC3", button_color="#8E7CC3", button_hover_color="#7B68B3", height=14, command=self._on_grav_slider)
+        self.slider_grav = ctk.CTkSlider(box_grav, from_=0.0001, to=0.0050, number_of_steps=25, fg_color="#EEF3F2", progress_color="#186454", button_color="#186454", button_hover_color="#114A40", height=14, command=self._on_grav_slider)
         self.slider_grav.set(self.setting_gravity)
         self.slider_grav.pack(fill="x", pady=(2, 0))
 
@@ -277,7 +284,7 @@ class GraphView(ctk.CTkFrame):
 
         lbl_target = ctk.CTkLabel(
             palette_frame,
-            text="Palette:",
+            text="Palette",
             font=ctk.CTkFont(size=11, weight="bold"),
             text_color=GRAPH_THEME["text_muted"]
         )
@@ -289,9 +296,9 @@ class GraphView(ctk.CTkFrame):
             width=54,
             height=24,
             font=ctk.CTkFont(size=11),
-            fg_color="#8E7CC3",
+            fg_color="#186454",
             text_color="#FFFFFF",
-            hover_color="#7D6BB4",
+            hover_color="#114A40",
             command=lambda: self._set_target_color_mode("node")
         )
         self.btn_color_node.pack(side="left", padx=2)
@@ -302,9 +309,9 @@ class GraphView(ctk.CTkFrame):
             width=50,
             height=24,
             font=ctk.CTkFont(size=11),
-            fg_color="#ECEEF4",
+            fg_color="#EEF3F2",
             text_color=GRAPH_THEME["text_primary"],
-            hover_color="#DFE2EC",
+            hover_color="#DEE9E6",
             command=lambda: self._set_target_color_mode("hub")
         )
         self.btn_color_hub.pack(side="left", padx=2)
@@ -315,30 +322,32 @@ class GraphView(ctk.CTkFrame):
             width=50,
             height=24,
             font=ctk.CTkFont(size=11),
-            fg_color="#ECEEF4",
+            fg_color="#EEF3F2",
             text_color=GRAPH_THEME["text_primary"],
-            hover_color="#DFE2EC",
+            hover_color="#DEE9E6",
             command=lambda: self._set_target_color_mode("link")
         )
         self.btn_color_link.pack(side="left", padx=2)
 
+        palette_tools = ctk.CTkFrame(self.settings_card, fg_color="transparent")
+        palette_tools.grid(row=2, column=0, columnspan=4, padx=6, pady=(0, 5), sticky="ew")
         # Interactive Spectrum Canvas
         self.canvas_spectrum = tk.Canvas(
-            palette_frame,
+            palette_tools,
             width=self.spec_w,
             height=self.spec_h,
             highlightthickness=1,
-            highlightbackground="#D5D8E4",
+            highlightbackground="#CAD4D2",
             cursor="crosshair"
         )
         self.canvas_spectrum.create_image(0, 0, image=self.spec_photo, anchor="nw")
-        self.canvas_spectrum.pack(side="left", padx=(10, 6))
+        self.canvas_spectrum.pack(side="left", padx=(0, 4))
         self.canvas_spectrum.bind("<Button-1>", self._on_spectrum_click)
         self.canvas_spectrum.bind("<B1-Motion>", self._on_spectrum_click)
 
         # Preview Swatch & Hex Label
         self.swatch_preview = ctk.CTkLabel(
-            palette_frame,
+            palette_tools,
             text="",
             width=22,
             height=22,
@@ -348,7 +357,7 @@ class GraphView(ctk.CTkFrame):
         self.swatch_preview.pack(side="left", padx=4)
 
         self.lbl_color_hex = ctk.CTkLabel(
-            palette_frame,
+            palette_tools,
             text=GRAPH_THEME["node_regular"],
             font=ctk.CTkFont(size=11, family="Consolas"),
             text_color=GRAPH_THEME["text_primary"]
@@ -357,17 +366,17 @@ class GraphView(ctk.CTkFrame):
 
         # Reset Palette Button
         self.btn_reset_palette = ctk.CTkButton(
-            palette_frame,
-            text="↺ Reset",
+            palette_tools,
+            text="Reset",
             width=56,
             height=24,
             font=ctk.CTkFont(size=10),
-            fg_color="#ECEEF4",
+            fg_color="#EEF3F2",
             text_color=GRAPH_THEME["text_muted"],
-            hover_color="#DFE2EC",
+            hover_color="#DEE9E6",
             command=self._reset_palette_colors
         )
-        self.btn_reset_palette.pack(side="left", padx=(8, 2))
+        self.btn_reset_palette.pack(side="left", padx=(2, 0))
 
         # 3. Main Interactive Canvas
         self.canvas = tk.Canvas(
@@ -391,7 +400,7 @@ class GraphView(ctk.CTkFrame):
         self.canvas.bind("<Button-5>", lambda e: self._zoom_step(0.8, e.x, e.y))
 
         # 4. Bottom Filter Bar
-        bottom_bar = ctk.CTkFrame(self, fg_color="#FFFFFF", height=32, corner_radius=6, border_width=1, border_color="#E2E4EC")
+        bottom_bar = ctk.CTkFrame(self, fg_color="#FFFFFF", height=32, corner_radius=4, border_width=1, border_color="#DBE3E2")
         bottom_bar.grid(row=3, column=0, sticky="ew", padx=6, pady=(2, 6))
         bottom_bar.grid_columnconfigure(0, weight=1)
 
@@ -403,21 +412,25 @@ class GraphView(ctk.CTkFrame):
             textvariable=self.search_var,
             placeholder_text="Filter nodes by citekey, title, author...",
             font=ctk.CTkFont(size=11),
-            fg_color="#F7F7FA",
-            border_color="#D5D8E4",
+            fg_color="#F8FAFA",
+            border_color="#CAD4D2",
             text_color=GRAPH_THEME["text_primary"],
             height=26
         )
-        self.entry_search.grid(row=0, column=0, sticky="ew", padx=6, pady=3)
+        ctk.CTkLabel(bottom_bar, text="Filter", font=ctk.CTkFont(size=12), text_color=GRAPH_THEME["text_muted"]).grid(row=0, column=0,padx=(8, 2))
+        bottom_bar.grid_columnconfigure(0, weight=0)
+        bottom_bar.grid_columnconfigure(1, weight=1)
+        self.entry_search.grid(row=0, column=1, sticky="ew", padx=6, pady=5)
+        self.entry_search.bind("<Escape>", lambda _: self.search_var.set(""))
 
     def toggle_settings_panel(self):
         self.show_settings = not self.show_settings
         if self.show_settings:
             self.settings_card.grid(row=1, column=0, sticky="ew", padx=6, pady=(0, 4))
-            self.btn_settings.configure(fg_color="#8E7CC3", hover_color="#7B68B3", text_color="#FFFFFF")
+            self.btn_settings.configure(fg_color="#186454", hover_color="#114A40", text_color="#FFFFFF")
         else:
             self.settings_card.grid_remove()
-            self.btn_settings.configure(fg_color="#ECEEF4", hover_color="#DFE2EC", text_color=GRAPH_THEME["text_primary"])
+            self.btn_settings.configure(fg_color="#EEF3F2", hover_color="#DEE9E6", text_color=GRAPH_THEME["text_primary"])
 
     def _on_size_slider(self, val):
         self.setting_node_size = float(val)
@@ -479,15 +492,15 @@ class GraphView(ctk.CTkFrame):
     def _set_target_color_mode(self, mode: str):
         self.target_color_mode = mode
         self.btn_color_node.configure(
-            fg_color="#8E7CC3" if mode == "node" else "#ECEEF4",
+            fg_color="#186454" if mode == "node" else "#EEF3F2",
             text_color="#FFFFFF" if mode == "node" else GRAPH_THEME["text_primary"]
         )
         self.btn_color_hub.configure(
-            fg_color="#8E7CC3" if mode == "hub" else "#ECEEF4",
+            fg_color="#186454" if mode == "hub" else "#EEF3F2",
             text_color="#FFFFFF" if mode == "hub" else GRAPH_THEME["text_primary"]
         )
         self.btn_color_link.configure(
-            fg_color="#8E7CC3" if mode == "link" else "#ECEEF4",
+            fg_color="#186454" if mode == "link" else "#EEF3F2",
             text_color="#FFFFFF" if mode == "link" else GRAPH_THEME["text_primary"]
         )
 
@@ -535,9 +548,9 @@ class GraphView(ctk.CTkFrame):
         self.redraw()
 
     def _reset_palette_colors(self):
-        GRAPH_THEME["node_regular"] = "#3A4052"
-        GRAPH_THEME["node_hub"] = "#8E7CC3"
-        GRAPH_THEME["edge_default"] = "#6B7285"
+        GRAPH_THEME["node_regular"] = "#3C5264"
+        GRAPH_THEME["node_hub"] = "#186454"
+        GRAPH_THEME["edge_default"] = "#7E9297"
         for n in self.nodes.values():
             n["base_color"] = GRAPH_THEME["node_hub"] if n.get("is_hub", False) else GRAPH_THEME["node_regular"]
         self._set_target_color_mode(self.target_color_mode)
@@ -643,6 +656,9 @@ class GraphView(ctk.CTkFrame):
         """
         Populates graph data on build completion and starts the live physics simulation.
         """
+        self.selected_doi = self.hovered_doi = self.dragged_doi = None
+        if callable(self.on_node_selected):
+            self.on_node_selected(None)
         self.cites = cites
         self.cited_by = cited_by
         self.all_papers = all_papers
@@ -1047,12 +1063,13 @@ class GraphView(ctk.CTkFrame):
                 "x": asx,
                 "y": asy,
                 "radius": ar + 3.5,
-                "color": "#E0A84F",
+                "color": "#C47326",
                 "width": 2.0,
             })
 
         # 3. Build Nodes in Scene
         query = self.search_query.strip().lower()
+        labels = []
 
         for doi, n in self.nodes.items():
             sx, sy = self._world_to_screen(n["x"], n["y"])
@@ -1092,6 +1109,9 @@ class GraphView(ctk.CTkFrame):
                 border_color = core_fill
                 border_w = 1.2
 
+            if self.zoom >= 0.70 or is_focus or matches_search or is_connected:
+                priority = (is_focus, matches_search, is_connected, n["is_hub"], r)
+                labels.append((priority, n["citekey"], sx, sy))
             scene["nodes"].append({
                 "x": sx,
                 "y": sy,
@@ -1117,55 +1137,73 @@ class GraphView(ctk.CTkFrame):
         self.canvas.delete("overlay")
 
         # 7. Draw Citekey Text Labels (Native Subpixel Font Rendering)
-        for doi, n in self.nodes.items():
-            sx, sy = self._world_to_screen(n["x"], n["y"])
-            r = max(n["radius"] * self.zoom, 4.0)
+        # Index occupied regions in canvas coordinates to avoid an all-pairs scan.
+        occupied = {}
 
-            if sx < -50 or sx > cw + 50 or sy < -50 or sy > ch + 50:
-                continue
+        def cells(x1, y1, x2, y2):
+            for i in range(int(x1 // 64), int(x2 // 64) + 1):
+                for j in range(int(y1 // 32), int(y2 // 32) + 1):
+                    yield i, j
 
-            matches_search = bool(query and (
-                query in n["citekey"].lower() or
-                query in n["title"].lower() or
-                any(query in a.lower() for a in n["authors"])
-            ))
+        def reserve(rect):
+            for cell in cells(*rect):
+                occupied.setdefault(cell, []).append(rect)
 
-            is_focus = (doi == active_node)
-            is_connected = (doi in connected_dois)
+        def available(x1, y1, x2, y2):
+            if x1 < 0 or y1 < 0 or x2 > cw or y2 > ch:
+                return False
+            for cell in cells(x1, y1, x2, y2):
+                for a,b,c,d in occupied.get(cell, ()):
+                    if x1 < c and a < x2 and y1 < d and b < y2:
+                        return False
+            return True
 
-            show_label = (self.zoom >= 0.70) or is_connected or matches_search or is_focus
-            if show_label:
-                text_col = GRAPH_THEME["text_primary"] if (is_connected or matches_search or not active_node or is_focus) else GRAPH_THEME["text_muted"]
-                font_sz = max(int(9 * min(self.zoom, 1.2)), 8)
-                self.canvas.create_text(
-                    sx, sy + r + 6,
-                    text=n["citekey"],
-                    font=("Segoe UI", font_sz, "bold" if (is_focus or matches_search) else "normal"),
-                    fill=text_col,
-                    tags="overlay"
-                )
+        for node in scene["nodes"]:
+            x, y, radius = node["x"], node["y"], node["radius"]
+            reserve((x-radius, y-radius, x+radius, y+radius))
+
+        font_sz = max(int(9 * min(self.zoom, 1.2)), 8)
+        for priority, text, sx, sy in sorted(labels, key=lambda row: row[0], reverse=True):
+            focus, match, connected, _, radius = priority
+            fill = "text_primary" if focus or match or connected or not active_node else "text_muted"
+            item = self.canvas.create_text(
+                sx, sy, text=text, font=("Segoe UI", font_sz, "bold" if focus or match else "normal"),
+                fill=GRAPH_THEME[fill], tags=("overlay", "citekey"))
+            x1, y1, x2, y2 = self.canvas.bbox(item)
+            dx, dy = (x2 - x1) / 2 + 2, (y2 - y1) / 2 + 1
+            gap = radius + (5 if focus else 2)
+            for x,y in ((sx, sy+gap+dy), (sx, sy-gap-dy), (sx+gap+dx, sy), (sx-gap-dx, sy)):
+                rect = (x-dx, y-dy, x+dx, y+dy)
+                if available(*rect):
+                    self.canvas.coords(item, x, y)
+                    reserve(rect)
+                    break
+            else:
+                if focus:
+                    self.canvas.coords(item, min(max(sx, dx), cw-dx), min(sy+gap+dy, ch-dy))
+                else:
+                    self.canvas.delete(item)
 
         # 8. Draw Hover Tooltip on Top
         if self.hovered_doi and self.hovered_doi in self.nodes:
             self._draw_tooltip(self.hovered_doi, cw, ch)
 
     def _draw_empty_placeholder(self, cw: float, ch: float):
-        self.canvas.create_text(
-            cw / 2, ch / 2 - 8,
-            text="No Graph Data",
-            font=("Segoe UI", 13, "bold"),
-            fill=GRAPH_THEME["text_muted"],
-            justify="center",
-            tags="overlay"
-        )
-        self.canvas.create_text(
-            cw / 2, ch / 2 + 16,
-            text="Select a collection and run 'Build Citation Network' to explore the graph.",
-            font=("Segoe UI", 11),
-            fill=GRAPH_THEME["text_muted"],
-            justify="center",
-            tags="overlay"
-        )
+        x, y = cw / 2, ch / 2 - 34
+        dots = [(-43, -6), (-18, -21), (-8, 11), (18, -8), (44, -22), (37, 16)]
+        for a,b in ((0,1),(0,2),(1,2),(1,3),(2,3),(3,4),(3,5)):
+            ax,ay = dots[a]
+            bx,by = dots[b]
+            self.canvas.create_line(x+ax,y+ay,x+bx,y+by, fill="#A3BAB6", width=1.5, tags="overlay")
+        for i,(dx,dy) in enumerate(dots):
+            r = 7 if i==3 else 4
+            color = GRAPH_THEME["node_hub"] if i in (1,3) else "#8DA3A4"
+            self.canvas.create_oval(x+dx-r,y+dy-r,x+dx+r,y+dy+r,fill=color,outline="",tags="overlay")
+        self.canvas.create_text(x, y+51, text="Citation graph", font=("Segoe UI", 13, "bold"),
+                                fill=GRAPH_THEME["text_primary"], tags="overlay")
+        self.canvas.create_text(x, y+81, text="Select a collection, then choose Build network.",
+                                font=("Segoe UI", 10), width=max(140,cw-30),
+                                fill=GRAPH_THEME["text_muted"], justify="center", tags="overlay")
 
     def _draw_tooltip(self, doi: str, cw: float, ch: float):
         n = self.nodes[doi]

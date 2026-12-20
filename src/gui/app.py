@@ -39,22 +39,25 @@ from src.gui.graph_view import GraphView
 # Theme & Color Palette (User Specified Matte / Dry Palette)
 # ----------------------------------------------------------------------
 THEME = {
-    "bg_dark": "#F7F7FA",          # Main window background
+    "toolbar": "#F6F8F8",
+    "selected": "#DDEFEA",
+    "disabled": "#879399",
+    "bg_dark": "#DCE3E2",          # Main window background
     "card_bg": "#FFFFFF",          # Cards and section containers
-    "card_border": "#E2E4EC",      # Subtle borders
+    "card_border": "#DBE3E2",      # Subtle borders
     "input_bg": "#FFFFFF",         # Input fields and dropdowns
-    "input_border": "#D5D8E4",     # Input border
-    "text_primary": "#2D3140",     # Primary clean text (Dark slate)
-    "text_muted": "#5C6378",       # Muted / secondary labels (Muted slate)
-    "accent": "#8E7CC3",           # Accent lavender/purple primary button
-    "accent_hover": "#7D6BB4",     # Hover state
-    "secondary_btn": "#ECEEF4",    # Subdued utility buttons
-    "secondary_hover": "#DFE2EC",  # Subdued utility button hover
+    "input_border": "#CAD4D2",     # Input border
+    "text_primary": "#202E33",     # Primary clean text (Dark slate)
+    "text_muted": "#58696F",       # Muted / secondary labels (Muted slate)
+    "accent": "#186454",           # Accent lavender/purple primary button
+    "accent_hover": "#114A40",     # Hover state
+    "secondary_btn": "#EEF3F2",    # Subdued utility buttons
+    "secondary_hover": "#DEE9E6",  # Subdued utility button hover
     "success": "#3B8A68",          # Matte sage green for success/connected
     "error": "#B34B4B",            # Matte rust red for error/disconnected
-    "warning": "#E0A84F",          # Warm amber
-    "log_bg": "#F0F1F6",           # Terminal log background
-    "log_text": "#2D3140",         # Terminal log text
+    "warning": "#C47326",          # Warm amber
+    "log_bg": "#F7F9F9",           # Terminal log background
+    "log_text": "#202E33",         # Terminal log text
 }
 
 
@@ -63,9 +66,12 @@ class CitationNetworkGUI(ctk.CTk):
         super().__init__()
 
         # Window Configuration (4-Column Capable Wide Layout)
-        self.title("Citation Network Builder v1.2.0")
-        self.geometry("1560x860")
-        self.minsize(1100, 680)
+        self.title("Citation Network Builder v1.2.1")
+        scale = ctk.ScalingTracker.get_window_scaling(self)
+        w = min(1320, int(self.winfo_screenwidth() / scale) - 52)
+        h = min(820, int(self.winfo_screenheight() / scale) - 92)
+        self.geometry(f"{w}x{h}")
+        self.minsize(960, 580)
 
         # Set default appearance to light matte
         ctk.set_appearance_mode("light")
@@ -102,7 +108,7 @@ class CitationNetworkGUI(ctk.CTk):
 
         self._init_ui()
         self._load_config_to_inputs()
-        
+
         # Initial check in background
         self.after(300, self._auto_load_tree)
 
@@ -117,7 +123,7 @@ class CitationNetworkGUI(ctk.CTk):
     def _setup_window_icon(self):
         """Cross-platform high-DPI window, taskbar, and dock icon setup (Windows, macOS, Linux)."""
         ico_path = os.path.join(self.assets_dir, "icon.ico")
-        
+
         # 1. Prevent CustomTkinter from falling back to its blue circle icon
         self._iconbitmap_method_called = True
 
@@ -183,211 +189,113 @@ class CitationNetworkGUI(ctk.CTk):
         self.configure(fg_color=THEME["bg_dark"])
 
         # Main Grid Layout (Header / Content / Footer)
-        self.grid_rowconfigure(1, weight=1)
+        self.grid_rowconfigure(2, weight=1)
         self.grid_columnconfigure(0, weight=1)
-
         self._build_header()
+        self._build_mid_panel(self)
         self._build_body()
         self._build_footer()
 
     # 1. Minimal Header Area
     def _build_header(self):
-        header_frame = ctk.CTkFrame(
-            self,
-            fg_color=THEME["card_bg"],
-            corner_radius=0,
-            height=46,
-            border_width=1,
-            border_color=THEME["card_border"]
-        )
-        header_frame.grid(row=0, column=0, sticky="ew", padx=0, pady=(0, 6))
-        header_frame.grid_columnconfigure(1, weight=1)
-
+        bar = ctk.CTkFrame(self, fg_color=THEME["card_bg"], corner_radius=0)
+        bar.grid(row=0, column=0, sticky="ew", pady=(0, 1))
+        bar.grid_columnconfigure(1, weight=1)
         # Title & Subtitle (Left)
-        title_box = ctk.CTkFrame(header_frame, fg_color="transparent")
-        title_box.grid(row=0, column=0, padx=16, pady=6, sticky="w")
-
         # In-App Inline Logo Icon
-        logo_icon_path = os.path.join(self.assets_dir, "logo_icon.png")
-        if os.path.exists(logo_icon_path):
-            try:
-                pil_logo = Image.open(logo_icon_path)
-                self._header_logo_img = ctk.CTkImage(
-                    light_image=pil_logo,
-                    dark_image=pil_logo,
-                    size=(26, 26)
-                )
-                logo_label = ctk.CTkLabel(title_box, text="", image=self._header_logo_img)
-                logo_label.pack(side="left", padx=(0, 8))
-            except Exception:
-                pass
-
-        title_label = ctk.CTkLabel(
-            title_box,
-            text="Citation Network Builder",
-            font=ctk.CTkFont(family="Segoe UI", size=16, weight="bold"),
-            text_color=THEME["text_primary"]
-        )
-        title_label.pack(side="left", padx=(0, 8))
-
-        ver_badge = ctk.CTkLabel(
-            title_box,
-            text="v1.2.0",
-            font=ctk.CTkFont(family="Segoe UI", size=11),
-            fg_color=THEME["input_bg"],
-            text_color=THEME["text_muted"],
-            corner_radius=4,
-            padx=5,
-            pady=1
-        )
-        ver_badge.pack(side="left")
-
+        path = os.path.join(self.assets_dir, "logo_icon.png")
+        if os.path.isfile(path):
+            with Image.open(path) as source:
+                self._header_logo_img = ctk.CTkImage(light_image=source.copy(), size=(28, 28))
+            ctk.CTkLabel(bar, text="", image=self._header_logo_img).grid(
+                row=0, column=0, padx=(16, 9), pady=10)
+        ctk.CTkLabel(bar, text="Citation Network Builder", text_color=THEME["text_primary"],
+                     font=ctk.CTkFont(family="Segoe UI", size=17, weight="bold")).grid(
+                         row=0, column=1, sticky="w", padx=(2, 12))
         # Center: Panel View Toggles (Collapsible Panels - Calm, Clean, No Emojis)
-        toggle_box = ctk.CTkFrame(header_frame, fg_color="transparent")
-        toggle_box.grid(row=0, column=1, padx=10, pady=6)
-
-        self.btn_toggle_left = ctk.CTkButton(
-            toggle_box,
-            text="Collections",
-            font=ctk.CTkFont(size=12),
-            fg_color=THEME["accent"],
-            hover_color=THEME["accent_hover"],
-            text_color="#FFFFFF",
-            width=100,
-            height=28,
-            corner_radius=6,
-            command=self.toggle_left_panel
-        )
-        self.btn_toggle_left.pack(side="left", padx=4)
-
-        self.btn_toggle_mid = ctk.CTkButton(
-            toggle_box,
-            text="Console & Run",
-            font=ctk.CTkFont(size=12),
-            fg_color=THEME["accent"],
-            hover_color=THEME["accent_hover"],
-            text_color="#FFFFFF",
-            width=110,
-            height=28,
-            corner_radius=6,
-            command=self.toggle_mid_panel
-        )
-        self.btn_toggle_mid.pack(side="left", padx=4)
-
-        self.btn_toggle_right = ctk.CTkButton(
-            toggle_box,
-            text="Graph View",
-            font=ctk.CTkFont(size=12),
-            fg_color=THEME["accent"],
-            hover_color=THEME["accent_hover"],
-            text_color="#FFFFFF",
-            width=100,
-            height=28,
-            corner_radius=6,
-            command=self.toggle_right_panel
-        )
-        self.btn_toggle_right.pack(side="left", padx=4)
-
-        self.btn_toggle_detail = ctk.CTkButton(
-            toggle_box,
-            text="Citation Index",
-            font=ctk.CTkFont(size=12),
-            fg_color=THEME["secondary_btn"],
-            hover_color=THEME["secondary_hover"],
-            text_color=THEME["text_primary"],
-            width=110,
-            height=28,
-            corner_radius=6,
-            command=self.toggle_detail_panel
-        )
-        self.btn_toggle_detail.pack(side="left", padx=4)
+        views = ctk.CTkFrame(bar, fg_color="transparent")
+        views.grid(row=0, column=2, sticky="e", padx=(0, 14))
+        ctk.CTkLabel(views, text="Panels", text_color=THEME["text_muted"],
+                     font=ctk.CTkFont(size=12)).pack(side="left", padx=(0, 10))
+        for key, label, action in (
+            ("left", "Library", self.toggle_left_panel),
+            ("right", "Graph", self.toggle_right_panel),
+            ("detail", "Citation index", self.toggle_detail_panel),
+            ("mid", "Activity", self.toggle_mid_panel),
+        ):
+            btn = ctk.CTkButton(views, text=label, width=90 if key=="detail" else 74,
+                                height=28, corner_radius=4, font=ctk.CTkFont(size=12),
+                                command=action)
+            btn.pack(side="left", padx=2)
+            setattr(self, "btn_toggle_" + key, btn)
 
     # 2. Main Content Resizable Split View (macOS Finder / OneCommander Style)
     def _build_body(self):
         self.body_frame = ctk.CTkFrame(self, fg_color="transparent")
-        self.body_frame.grid(row=1, column=0, sticky="nsew", padx=10, pady=(0, 4))
+        self.body_frame.grid(row=2, column=0, sticky="nsew")
         self.body_frame.grid_rowconfigure(0, weight=1)
         self.body_frame.grid_columnconfigure(0, weight=1)
-
         # PanedWindow for draggable dividers between panels
-        self.paned = tk.PanedWindow(
-            self.body_frame,
-            orient=tk.HORIZONTAL,
-            bd=0,
-            sashwidth=6,
-            sashpad=1,
-            sashrelief=tk.FLAT,
-            bg=THEME["bg_dark"],
-            opaqueresize=True
-        )
+        self.paned = tk.PanedWindow(self.body_frame, orient=tk.HORIZONTAL, bd=0,
+                                    sashwidth=3, sashpad=0, sashrelief=tk.FLAT,
+                                    bg=THEME["card_border"], opaqueresize=True)
         self.paned.grid(row=0, column=0, sticky="nsew")
-
         self._build_left_panel(self.paned)
-        self._build_mid_panel(self.paned)
         self._build_right_panel(self.paned)
         self._build_detail_panel(self.paned)
-
         self._update_panel_grid()
 
     def _update_panel_grid(self):
-        current_panes = [str(p) for p in self.paned.panes()]
-
         # Remove all panes to maintain exact left-to-right order
-        for card in [self.left_card, self.mid_card, self.right_card, self.detail_card]:
-            if str(card) in current_panes:
-                self.paned.forget(card)
-
         # Re-add in exact order with natural proportions
-        if self.show_left_panel:
-            self.paned.add(self.left_card, minsize=240, width=320)
-            self.btn_toggle_left.configure(fg_color=THEME["accent"], hover_color=THEME["accent_hover"], text_color="#FFFFFF")
-        else:
-            self.btn_toggle_left.configure(fg_color=THEME["secondary_btn"], hover_color=THEME["secondary_hover"], text_color=THEME["text_primary"])
-
+        # Tk panes use physical pixels, unlike the surrounding CTk widgets.
+        scale = ctk.ScalingTracker.get_widget_scaling(self.left_card)
+        for key in ("left", "right", "detail", "mid"):
+            visible = getattr(self, "show_" + key + "_panel")
+            btn = getattr(self, "btn_toggle_" + key)
+            btn.configure(fg_color=THEME["selected"] if visible else "transparent",
+                          text_color=THEME["accent"] if visible else THEME["text_muted"],
+                          hover_color=THEME["secondary_hover"])
+        for key, minimum, width in (("left", 256, 284), ("right", 350, 530), ("detail", 282, 328)):
+            card = getattr(self, key + "_card")
+            shown = getattr(self, "show_" + key + "_panel")
+            if not shown and str(card) in map(str, self.paned.panes()):
+                self.paned.forget(card)
+            elif shown and str(card) not in map(str, self.paned.panes()):
+                options = {}
+                if key == "left" and self.paned.panes():
+                    options["before"] = self.paned.panes()[0]
+                elif key == "right" and str(self.detail_card) in map(str, self.paned.panes()):
+                    options["before"] = self.detail_card
+                self.paned.add(card, width=round(width * scale), minsize=round(minimum * scale),
+                               stretch="always" if key == "right" else "never", **options)
         if self.show_mid_panel:
-            self.paned.add(self.mid_card, minsize=260, width=380)
-            self.btn_toggle_mid.configure(fg_color=THEME["accent"], hover_color=THEME["accent_hover"], text_color="#FFFFFF")
+            self.mid_card.grid()
         else:
-            self.btn_toggle_mid.configure(fg_color=THEME["secondary_btn"], hover_color=THEME["secondary_hover"], text_color=THEME["text_primary"])
-
+            self.mid_card.grid_remove()
         if self.show_right_panel:
-            self.paned.add(self.right_card, minsize=320, width=540)
-            self.btn_toggle_right.configure(fg_color=THEME["accent"], hover_color=THEME["accent_hover"], text_color="#FFFFFF")
-        else:
-            self.btn_toggle_right.configure(fg_color=THEME["secondary_btn"], hover_color=THEME["secondary_hover"], text_color=THEME["text_primary"])
-
-        if self.show_detail_panel:
-            self.paned.add(self.detail_card, minsize=280, width=380)
-            self.btn_toggle_detail.configure(fg_color=THEME["accent"], hover_color=THEME["accent_hover"], text_color="#FFFFFF")
-        else:
-            self.btn_toggle_detail.configure(fg_color=THEME["secondary_btn"], hover_color=THEME["secondary_hover"], text_color=THEME["text_primary"])
-
-        if self.show_right_panel and hasattr(self, 'graph_view'):
             self.after(60, self.graph_view.redraw)
 
     def toggle_left_panel(self):
-        active_count = sum([self.show_left_panel, self.show_mid_panel, self.show_right_panel, self.show_detail_panel])
+        active_count = sum([self.show_left_panel, self.show_right_panel, self.show_detail_panel])
         if self.show_left_panel and active_count <= 1:
             return
         self.show_left_panel = not self.show_left_panel
         self._update_panel_grid()
 
     def toggle_mid_panel(self):
-        active_count = sum([self.show_left_panel, self.show_mid_panel, self.show_right_panel, self.show_detail_panel])
-        if self.show_mid_panel and active_count <= 1:
-            return
         self.show_mid_panel = not self.show_mid_panel
         self._update_panel_grid()
 
     def toggle_right_panel(self):
-        active_count = sum([self.show_left_panel, self.show_mid_panel, self.show_right_panel, self.show_detail_panel])
+        active_count = sum([self.show_left_panel, self.show_right_panel, self.show_detail_panel])
         if self.show_right_panel and active_count <= 1:
             return
         self.show_right_panel = not self.show_right_panel
         self._update_panel_grid()
 
     def toggle_detail_panel(self):
-        active_count = sum([self.show_left_panel, self.show_mid_panel, self.show_right_panel, self.show_detail_panel])
+        active_count = sum([self.show_left_panel, self.show_right_panel, self.show_detail_panel])
         if self.show_detail_panel and active_count <= 1:
             return
         self.show_detail_panel = not self.show_detail_panel
@@ -402,8 +310,8 @@ class CitationNetworkGUI(ctk.CTk):
         self.left_card = ctk.CTkFrame(
             parent,
             fg_color=THEME["card_bg"],
-            corner_radius=8,
-            border_width=1,
+            corner_radius=0,
+            border_width=0,
             border_color=THEME["card_border"]
         )
         # Expand row 0 so tabview takes 100% vertical space!
@@ -415,16 +323,16 @@ class CitationNetworkGUI(ctk.CTk):
             self.left_card,
             fg_color=THEME["card_bg"],
             segmented_button_fg_color=THEME["input_bg"],
-            segmented_button_selected_color=THEME["accent"],
-            segmented_button_selected_hover_color=THEME["accent_hover"],
+            segmented_button_selected_color=THEME["selected"],
+            segmented_button_selected_hover_color=THEME["secondary_hover"],
             segmented_button_unselected_color=THEME["input_bg"],
             segmented_button_unselected_hover_color=THEME["secondary_hover"],
             text_color=THEME["text_primary"]
         )
         self.tabview.grid(row=0, column=0, sticky="nsew", padx=6, pady=4)
-        
+
         tab_collections = self.tabview.add("  Collections  ")
-        tab_settings = self.tabview.add("  Settings (.env)  ")
+        tab_settings = self.tabview.add("  Settings  ")
 
         self._build_collections_tab(tab_collections)
         self._build_settings_tab(tab_settings)
@@ -451,7 +359,18 @@ class CitationNetworkGUI(ctk.CTk):
             text_color=THEME["text_primary"],
             height=30
         )
-        self.entry_search.grid(row=0, column=0, sticky="ew", padx=(0, 4))
+        self.entry_search.grid(row=0, column=0, columnspan=4, sticky="ew", pady=(0, 8))
+        self.search_hint = ctk.CTkLabel(top_bar, text="Filter collections", height=20,
+            font=ctk.CTkFont(size=12), text_color=THEME["text_muted"], fg_color=THEME["input_bg"])
+        self.search_hint.bind("<Button-1>", lambda _: self.entry_search.focus_set())
+        self.entry_search.bind("<FocusIn>", lambda _: self.search_hint.place_forget(), add="+")
+        self.entry_search.bind("<FocusOut>", lambda _: self._show_search_hint(), add="+")
+        self._show_search_hint()
+        self.entry_search.bind("<Escape>", lambda _: self.collection_search_var.set(""))
+        self.bind("<Control-f>", self._focus_filter)
+        self.collection_count = ctk.CTkLabel(top_bar, text="Folders", text_color=THEME["text_muted"],
+                                              font=ctk.CTkFont(size=12))
+        self.collection_count.grid(row=1, column=0, sticky="w")
 
         self.btn_expand_all = ctk.CTkButton(
             top_bar,
@@ -464,7 +383,7 @@ class CitationNetworkGUI(ctk.CTk):
             text_color=THEME["text_primary"],
             command=self.expand_all_collections
         )
-        self.btn_expand_all.grid(row=0, column=1, padx=(0, 4))
+        self.btn_expand_all.grid(row=1, column=1, padx=(0, 4))
 
         self.btn_collapse_all = ctk.CTkButton(
             top_bar,
@@ -477,7 +396,7 @@ class CitationNetworkGUI(ctk.CTk):
             text_color=THEME["text_primary"],
             command=self.collapse_all_collections
         )
-        self.btn_collapse_all.grid(row=0, column=2, padx=(0, 4))
+        self.btn_collapse_all.grid(row=1, column=2, padx=(0, 4))
 
         self.btn_refresh_tree = ctk.CTkButton(
             top_bar,
@@ -490,7 +409,7 @@ class CitationNetworkGUI(ctk.CTk):
             text_color=THEME["text_primary"],
             command=self.fetch_zotero_tree
         )
-        self.btn_refresh_tree.grid(row=0, column=3)
+        self.btn_refresh_tree.grid(row=1, column=3)
 
         # Options Row
         opt_bar = ctk.CTkFrame(tab, fg_color="transparent")
@@ -499,7 +418,7 @@ class CitationNetworkGUI(ctk.CTk):
         self.process_all_var = ctk.BooleanVar(value=False)
         self.chk_all = ctk.CTkCheckBox(
             opt_bar,
-            text="Process All Collections",
+            text="Entire library", checkbox_width=16, checkbox_height=16, corner_radius=3, border_width=2,
             variable=self.process_all_var,
             font=ctk.CTkFont(size=12),
             text_color=THEME["text_primary"],
@@ -513,7 +432,7 @@ class CitationNetworkGUI(ctk.CTk):
         tree_container = ctk.CTkFrame(
             tab,
             fg_color=THEME["input_bg"],
-            corner_radius=6,
+            corner_radius=4,
             border_width=1,
             border_color=THEME["input_border"]
         )
@@ -544,7 +463,7 @@ class CitationNetworkGUI(ctk.CTk):
         # Form Scrollable
         scroll = ctk.CTkScrollableFrame(tab, fg_color="transparent")
         scroll.pack(fill="both", expand=True, padx=4, pady=4)
-        scroll.grid_columnconfigure(1, weight=1)
+        scroll.grid_columnconfigure(0, weight=1)
 
         row = 0
         # Zotero User ID
@@ -578,7 +497,7 @@ class CitationNetworkGUI(ctk.CTk):
         # Generate Obsidian Notes Option
         self.chk_gen_notes_settings = ctk.CTkCheckBox(
             scroll,
-            text="Generate Obsidian Notes (.md)",
+            text="Create Obsidian notes",
             variable=self.generate_obsidian_notes,
             font=ctk.CTkFont(size=12, weight="bold"),
             text_color=THEME["text_primary"],
@@ -592,7 +511,7 @@ class CitationNetworkGUI(ctk.CTk):
         # Obsidian Vault Path
         self.lbl_vault_path = ctk.CTkLabel(
             scroll,
-            text="Obsidian Vault Path (Optional if notes disabled)",
+            text="Obsidian vault folder",
             font=ctk.CTkFont(size=12),
             text_color=THEME["text_muted"]
         )
@@ -602,7 +521,7 @@ class CitationNetworkGUI(ctk.CTk):
         vault_box.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(0, 4))
         vault_box.grid_columnconfigure(0, weight=1)
 
-        self.entry_vault_path = ctk.CTkEntry(vault_box, fg_color=THEME["input_bg"], border_color=THEME["input_border"], text_color=THEME["text_primary"], height=30)
+        self.entry_vault_path = ctk.CTkEntry(vault_box, width=76, fg_color=THEME["input_bg"], border_color=THEME["input_border"], text_color=THEME["text_primary"], height=30)
         self.entry_vault_path.grid(row=0, column=0, sticky="ew", padx=(0, 6))
 
         btn_browse = ctk.CTkButton(
@@ -620,17 +539,17 @@ class CitationNetworkGUI(ctk.CTk):
 
         lbl_vault_note = ctk.CTkLabel(
             scroll,
-            text="※ Notes are automatically saved inside a folder named after the selected Zotero collection.",
+            text="Notes go in a subfolder named after the Zotero collection.",
             font=ctk.CTkFont(size=11),
             text_color=THEME["text_muted"],
-            wraplength=280,
+            wraplength=190,
             justify="left"
         )
         lbl_vault_note.grid(row=row, column=0, columnspan=2, sticky="w", pady=(0, 8))
         row += 1
 
         # OpenAlex Email
-        ctk.CTkLabel(scroll, text="OpenAlex Email (Optional for Faster Pool)", font=ctk.CTkFont(size=12), text_color=THEME["text_muted"]).grid(row=row, column=0, sticky="w", pady=(6, 2))
+        ctk.CTkLabel(scroll, text="OpenAlex email (optional)", font=ctk.CTkFont(size=12), text_color=THEME["text_muted"]).grid(row=row, column=0, sticky="w", pady=(6, 2))
         row += 1
         self.entry_oa_email = ctk.CTkEntry(scroll, fg_color=THEME["input_bg"], border_color=THEME["input_border"], height=30)
         self.entry_oa_email.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(0, 14))
@@ -651,7 +570,7 @@ class CitationNetworkGUI(ctk.CTk):
         row += 1
 
         # Connection Testing Box in Settings
-        test_box = ctk.CTkFrame(scroll, fg_color=THEME["input_bg"], corner_radius=6, border_width=1, border_color=THEME["input_border"])
+        test_box = ctk.CTkFrame(scroll, fg_color=THEME["input_bg"], corner_radius=4, border_width=1, border_color=THEME["input_border"])
         test_box.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(6, 10))
         test_box.grid_columnconfigure(0, weight=1)
 
@@ -662,14 +581,14 @@ class CitationNetworkGUI(ctk.CTk):
         status_row.pack(fill="x", padx=10, pady=(0, 6))
 
         self.zotero_badge = ctk.CTkLabel(status_row, text="Zotero: Ready", font=ctk.CTkFont(size=11), text_color=THEME["text_muted"], fg_color=THEME["card_bg"], corner_radius=4, padx=8, pady=2)
-        self.zotero_badge.pack(side="left", padx=(0, 6))
+        self.zotero_badge.pack(anchor="w")
 
         self.openalex_badge = ctk.CTkLabel(status_row, text="OpenAlex: Ready", font=ctk.CTkFont(size=11), text_color=THEME["text_muted"], fg_color=THEME["card_bg"], corner_radius=4, padx=8, pady=2)
-        self.openalex_badge.pack(side="left")
+        self.openalex_badge.pack(anchor="w")
 
         self.btn_test_api = ctk.CTkButton(
             test_box,
-            text="⚡ Test Connection",
+            text="Test connection",
             font=ctk.CTkFont(size=12),
             fg_color=THEME["secondary_btn"],
             hover_color=THEME["secondary_hover"],
@@ -680,165 +599,66 @@ class CitationNetworkGUI(ctk.CTk):
         self.btn_test_api.pack(fill="x", padx=10, pady=(0, 8))
 
     def _build_mid_panel(self, parent):
-        self.mid_card = ctk.CTkFrame(
-            parent,
-            fg_color=THEME["card_bg"],
-            corner_radius=8,
-            border_width=1,
-            border_color=THEME["card_border"]
-        )
-        self.mid_card.grid_rowconfigure(3, weight=1)
-        self.mid_card.grid_columnconfigure(0, weight=1)
-
         # 1. Action Controls Header (Start / Cancel / Open Vault)
-        ctrl_frame = ctk.CTkFrame(self.mid_card, fg_color="transparent")
-        ctrl_frame.grid(row=0, column=0, sticky="ew", padx=12, pady=(10, 4))
-        ctrl_frame.grid_columnconfigure(0, weight=1)
-
+        # Run controls remain accessible even with the activity pane hidden.
+        ctrl = ctk.CTkFrame(parent, fg_color=THEME["toolbar"], corner_radius=0)
+        ctrl.grid(row=1, column=0, sticky="ew", pady=(0, 1))
+        ctrl.grid_columnconfigure(1, weight=1)
         self.btn_start = ctk.CTkButton(
-            ctrl_frame,
-            text="Build Citation Network",
-            font=ctk.CTkFont(size=13, weight="bold"),
-            fg_color=THEME["accent"],
-            hover_color=THEME["accent_hover"],
-            text_color="#FFFFFF",
-            height=38,
-            corner_radius=6,
-            command=self.start_build_process
-        )
-        self.btn_start.grid(row=0, column=0, sticky="ew", padx=(0, 6))
-
+            ctrl, text="Build network", command=self.start_build_process, width=132,
+            height=32, corner_radius=4, fg_color=THEME["accent"],
+            hover_color=THEME["accent_hover"], text_color="#FFFFFF",
+            font=ctk.CTkFont(size=13, weight="bold"))
+        self.btn_start.grid(row=0, column=4, padx=(0,16), pady=9)
         self.btn_stop = ctk.CTkButton(
-            ctrl_frame,
-            text="Stop",
-            font=ctk.CTkFont(size=12),
-            fg_color=THEME["secondary_btn"],
-            hover_color=THEME["secondary_hover"],
-            text_color=THEME["text_primary"],
-            width=65,
-            height=38,
-            corner_radius=6,
-            state="disabled",
-            command=self.stop_build_process
-        )
-        self.btn_stop.grid(row=0, column=1, padx=(0, 6))
-
+            ctrl, text="Stop", command=self.stop_build_process, width=54, height=32,
+            font=ctk.CTkFont(size=12), corner_radius=4, fg_color="transparent",
+            hover_color=THEME["secondary_hover"], text_color=THEME["error"],
+            text_color_disabled=THEME["disabled"], state="disabled")
+        self.btn_stop.grid(row=0, column=3, padx=(8, 6))
         self.btn_open_vault = ctk.CTkButton(
-            ctrl_frame,
-            text="Open Vault",
-            font=ctk.CTkFont(size=12),
-            fg_color=THEME["secondary_btn"],
-            hover_color=THEME["secondary_hover"],
-            text_color=THEME["text_primary"],
-            width=90,
-            height=38,
-            corner_radius=6,
-            command=self.open_obsidian_folder
-        )
-        self.btn_open_vault.grid(row=0, column=2)
+            ctrl, text="Open vault", command=self.open_obsidian_folder, width=94, height=32,
+            font=ctk.CTkFont(size=12), corner_radius=4, fg_color=THEME["card_bg"],
+            border_width=1, border_color=THEME["input_border"],
+            hover_color=THEME["secondary_hover"], text_color=THEME["text_primary"])
+        self.btn_open_vault.grid(row=0, column=2, padx=(8, 0))
 
         # 2. Option Checkbox (Generate Obsidian Notes)
-        opt_box = ctk.CTkFrame(self.mid_card, fg_color="transparent")
-        opt_box.grid(row=1, column=0, sticky="ew", padx=12, pady=(0, 6))
-
         self.chk_gen_notes_mid = ctk.CTkCheckBox(
-            opt_box,
-            text="Generate Obsidian Markdown Notes (.md)",
-            variable=self.generate_obsidian_notes,
-            font=ctk.CTkFont(size=11),
-            text_color=THEME["text_muted"],
-            fg_color=THEME["accent"],
-            hover_color=THEME["accent_hover"],
-            height=18,
-            command=self._on_gen_notes_toggled
-        )
-        self.chk_gen_notes_mid.pack(side="left")
+            ctrl, text="Create Obsidian notes", variable=self.generate_obsidian_notes,
+            checkbox_width=16, checkbox_height=16, corner_radius=3, border_width=2,
+            text_color=THEME["text_primary"], fg_color=THEME["accent"],
+            hover_color=THEME["accent_hover"], font=ctk.CTkFont(size=12),
+            command=self._on_gen_notes_toggled)
+        self.chk_gen_notes_mid.grid(row=0, column=1, sticky="e", padx=8)
+        self.scope_label = ctk.CTkLabel(ctrl, text="Select a collection", anchor="w", width=1,
+                                       text_color=THEME["text_primary"],
+                                       font=ctk.CTkFont(size=13, weight="bold"))
+        self.scope_label.grid(row=0, column=0, sticky="w", padx=(18, 4))
 
         # 3. Progress & Step Tracker
-        prog_frame = ctk.CTkFrame(self.mid_card, fg_color="transparent")
-        prog_frame.grid(row=2, column=0, sticky="ew", padx=12, pady=(0, 6))
-        prog_frame.grid_columnconfigure(0, weight=1)
-
-        self.lbl_progress_step = ctk.CTkLabel(
-            prog_frame,
-            text="Ready to build citation network",
-            font=ctk.CTkFont(size=12),
-            text_color=THEME["text_muted"]
-        )
-        self.lbl_progress_step.grid(row=0, column=0, sticky="w", pady=(0, 2))
-
-        self.progress_bar = ctk.CTkProgressBar(
-            prog_frame,
-            height=6,
-            corner_radius=3,
-            fg_color=THEME["input_bg"],
-            progress_color=THEME["accent"]
-        )
-        self.progress_bar.grid(row=1, column=0, sticky="ew")
-        self.progress_bar.set(0.0)
-
         # 1-Line Inline Metrics Badge
-        self._m_papers = "0"
-        self._m_doi = "0"
-        self._m_edges = "0"
-        self._m_notes = "0"
-
-        self.lbl_metrics = ctk.CTkLabel(
-            prog_frame,
-            text="Papers: 0  •  DOIs: 0  •  Links: 0  •  Notes: 0",
-            font=ctk.CTkFont(size=11),
-            text_color=THEME["text_muted"]
-        )
-        self.lbl_metrics.grid(row=2, column=0, sticky="w", pady=(4, 0))
-
+        self._m_papers = self._m_doi = self._m_edges = self._m_notes = "0"
         # 4. Live Log Console (Expands to fill all vertical space!)
-        log_frame = ctk.CTkFrame(
-            self.mid_card,
-            fg_color=THEME["log_bg"],
-            corner_radius=6,
-            border_width=1,
-            border_color=THEME["card_border"]
-        )
-        log_frame.grid(row=3, column=0, sticky="nsew", padx=12, pady=(2, 8))
-        log_frame.grid_rowconfigure(1, weight=1)
-        log_frame.grid_columnconfigure(0, weight=1)
-
+        self.mid_card = ctk.CTkFrame(parent, fg_color=THEME["card_bg"], corner_radius=0)
+        self.mid_card.grid(row=3, column=0, sticky="ew", pady=(1, 0))
+        self.mid_card.grid_columnconfigure(0, weight=1)
         # Log Top Bar
-        log_bar = ctk.CTkFrame(log_frame, fg_color="transparent", height=22)
-        log_bar.grid(row=0, column=0, sticky="ew", padx=8, pady=(4, 2))
+        log_bar = ctk.CTkFrame(self.mid_card, fg_color="transparent")
+        log_bar.grid(row=0, column=0, sticky="ew", padx=16, pady=(4, 0))
         log_bar.grid_columnconfigure(0, weight=1)
-
-        lbl_log_title = ctk.CTkLabel(
-            log_bar,
-            text="Execution Log",
-            font=ctk.CTkFont(size=11, weight="bold"),
-            text_color=THEME["text_muted"]
-        )
-        lbl_log_title.grid(row=0, column=0, sticky="w")
-
-        btn_clear_log = ctk.CTkButton(
-            log_bar,
-            text="Clear",
-            font=ctk.CTkFont(size=10),
-            fg_color="transparent",
-            hover_color=THEME["secondary_hover"],
-            text_color=THEME["text_muted"],
-            width=40,
-            height=18,
-            command=self.clear_logs
-        )
-        btn_clear_log.grid(row=0, column=1, sticky="e")
-
+        ctk.CTkLabel(log_bar, text="Activity", font=ctk.CTkFont(size=12, weight="bold"),
+                     text_color=THEME["text_primary"]).grid(row=0, column=0, sticky="w")
+        ctk.CTkButton(log_bar, text="Clear", command=self.clear_logs, width=50, height=23,
+                      font=ctk.CTkFont(size=12), fg_color="transparent",
+                      hover_color=THEME["secondary_hover"], text_color=THEME["text_muted"]
+                      ).grid(row=0, column=1)
         # Text View
         self.log_textbox = ctk.CTkTextbox(
-            log_frame,
-            fg_color="transparent",
-            text_color=THEME["log_text"],
-            font=ctk.CTkFont(family="Consolas", size=12),
-            wrap="word",
-            activate_scrollbars=True
-        )
-        self.log_textbox.grid(row=1, column=0, sticky="nsew", padx=6, pady=(0, 6))
+            self.mid_card, height=82, fg_color=THEME["log_bg"], corner_radius=0,
+            text_color=THEME["log_text"], font=ctk.CTkFont(family="Consolas", size=12),
+            wrap="word", activate_scrollbars=True)
+        self.log_textbox.grid(row=1, column=0, sticky="ew", padx=16, pady=(0, 9))
 
     def _update_metrics(self, papers=None, doi=None, edges=None, notes=None):
         if papers is not None:
@@ -851,7 +671,7 @@ class CitationNetworkGUI(ctk.CTk):
             self._m_notes = str(notes)
         def _render():
             self.lbl_metrics.configure(
-                text=f"Papers: {self._m_papers}  •  DOIs: {self._m_doi}  •  Links: {self._m_edges}  •  Notes: {self._m_notes}"
+                text=f"Papers  {self._m_papers}     ·     DOIs  {self._m_doi}     ·     Links  {self._m_edges}     ·     Notes  {self._m_notes}"
             )
         self.after(0, _render)
 
@@ -859,8 +679,8 @@ class CitationNetworkGUI(ctk.CTk):
         self.right_card = ctk.CTkFrame(
             parent,
             fg_color=THEME["card_bg"],
-            corner_radius=8,
-            border_width=1,
+            corner_radius=0,
+            border_width=0,
             border_color=THEME["card_border"]
         )
         self.right_card.grid_rowconfigure(0, weight=1)
@@ -875,8 +695,8 @@ class CitationNetworkGUI(ctk.CTk):
         self.detail_card = ctk.CTkFrame(
             parent,
             fg_color=THEME["card_bg"],
-            corner_radius=8,
-            border_width=1,
+            corner_radius=0,
+            border_width=0,
             border_color=THEME["card_border"]
         )
         self.detail_card.grid_rowconfigure(2, weight=1)
@@ -912,7 +732,7 @@ class CitationNetworkGUI(ctk.CTk):
         self.paper_meta_frame = ctk.CTkFrame(
             self.detail_card,
             fg_color=THEME["input_bg"],
-            corner_radius=6,
+            corner_radius=4,
             border_width=1,
             border_color=THEME["input_border"]
         )
@@ -921,6 +741,7 @@ class CitationNetworkGUI(ctk.CTk):
 
         # 2A. Placeholder State (Shown when no paper is selected)
         self.meta_empty_box = ctk.CTkFrame(self.paper_meta_frame, fg_color="transparent")
+        self.meta_empty_box.pack(fill="x", padx=10, pady=8)
         lbl_empty_title = ctk.CTkLabel(
             self.meta_empty_box,
             text="No Paper Selected",
@@ -931,10 +752,10 @@ class CitationNetworkGUI(ctk.CTk):
 
         lbl_empty_desc = ctk.CTkLabel(
             self.meta_empty_box,
-            text="Click any node in the Graph View to inspect its outgoing references and incoming citations.",
+            text="Select a paper in the graph to see what it cites and who cites it.",
             font=ctk.CTkFont(family="Segoe UI", size=11),
             text_color=THEME["text_muted"],
-            wraplength=320,
+            wraplength=225,
             justify="left"
         )
         lbl_empty_desc.pack(anchor="w", padx=4, pady=(0, 4))
@@ -991,6 +812,13 @@ class CitationNetworkGUI(ctk.CTk):
         )
         self.lbl_meta_doi.pack(anchor="w", padx=4, pady=(0, 6))
 
+        def wrap_metadata(event):
+            width = max(140, round(event.width / ctk.ScalingTracker.get_widget_scaling(self.detail_card)) - 52)
+            for label in (self.lbl_meta_title, self.lbl_meta_authors, self.lbl_meta_doi):
+                if label.cget("wraplength") != width:
+                    label.configure(wraplength=width)
+        self.detail_card.bind("<Configure>", wrap_metadata, add="+")
+
         # Metrics Badges Row
         metrics_row = ctk.CTkFrame(self.meta_content_box, fg_color="transparent")
         metrics_row.pack(fill="x", padx=4, pady=(0, 8))
@@ -1022,7 +850,7 @@ class CitationNetworkGUI(ctk.CTk):
 
         self.btn_detail_zotero = ctk.CTkButton(
             btn_row,
-            text="Open in Zotero",
+            text="Open in Zotero", width=105,
             font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
             fg_color=THEME["accent"],
             hover_color=THEME["accent_hover"],
@@ -1034,7 +862,7 @@ class CitationNetworkGUI(ctk.CTk):
 
         self.btn_detail_doi = ctk.CTkButton(
             btn_row,
-            text="Open DOI",
+            text="Open DOI", width=85,
             font=ctk.CTkFont(family="Segoe UI", size=11),
             fg_color=THEME["secondary_btn"],
             hover_color=THEME["secondary_hover"],
@@ -1045,19 +873,19 @@ class CitationNetworkGUI(ctk.CTk):
         self.btn_detail_doi.pack(side="left")
 
         # 3. High-Performance Native Scrollable Index Container (Zero Lag)
-        self.index_scroll_frame = tk.Frame(self.detail_card, bg="#F7F7FA")
+        self.index_scroll_frame = tk.Frame(self.detail_card, bg="#F8FAFA")
         self.index_scroll_frame.grid(row=2, column=0, sticky="nsew", padx=6, pady=(0, 6))
         self.index_scroll_frame.grid_rowconfigure(0, weight=1)
         self.index_scroll_frame.grid_columnconfigure(0, weight=1)
 
-        self.index_canvas = tk.Canvas(self.index_scroll_frame, bg="#F7F7FA", highlightthickness=0, bd=0)
-        self.index_scrollbar = ttk.Scrollbar(self.index_scroll_frame, orient="vertical", command=self.index_canvas.yview)
+        self.index_canvas = tk.Canvas(self.index_scroll_frame, bg="#F8FAFA", highlightthickness=0, bd=0)
+        self.index_scrollbar = ctk.CTkScrollbar(self.index_scroll_frame, orientation="vertical", command=self.index_canvas.yview)
         self.index_canvas.configure(yscrollcommand=self.index_scrollbar.set)
 
         self.index_canvas.grid(row=0, column=0, sticky="nsew")
         self.index_scrollbar.grid(row=0, column=1, sticky="ns")
 
-        self.index_container = tk.Frame(self.index_canvas, bg="#F7F7FA")
+        self.index_container = tk.Frame(self.index_canvas, bg="#F8FAFA")
         self.index_canvas_win = self.index_canvas.create_window((0, 0), window=self.index_container, anchor="nw")
 
         self._last_index_canvas_w = 0
@@ -1097,39 +925,39 @@ class CitationNetworkGUI(ctk.CTk):
 
         # Persistent Section Layout inside index_container
         # 3A. Cites Section
-        self.sec_cites_frame = tk.Frame(self.index_container, bg="#F7F7FA")
-        self.sec_cites_hdr = tk.Frame(self.sec_cites_frame, bg="#F7F7FA")
+        self.sec_cites_frame = tk.Frame(self.index_container, bg="#F8FAFA")
+        self.sec_cites_hdr = tk.Frame(self.sec_cites_frame, bg="#F8FAFA")
         self.sec_cites_hdr.pack(fill="x", padx=4, pady=(4, 6))
 
-        cites_title_box = tk.Frame(self.sec_cites_hdr, bg="#F7F7FA")
+        cites_title_box = tk.Frame(self.sec_cites_hdr, bg="#F8FAFA")
         cites_title_box.pack(side="left")
-        tk.Label(cites_title_box, text="Cites", font=("Segoe UI", 11, "bold"), fg=THEME["text_primary"], bg="#F7F7FA").pack(side="left", padx=(0, 4))
-        tk.Label(cites_title_box, text="(Outgoing References)", font=("Segoe UI", 9), fg=THEME["text_muted"], bg="#F7F7FA").pack(side="left")
+        tk.Label(cites_title_box, text="Cites", font=("Segoe UI", 11, "bold"), fg=THEME["text_primary"], bg="#F8FAFA").pack(side="left", padx=(0, 4))
+        tk.Label(cites_title_box, text="(Outgoing References)", font=("Segoe UI", 9), fg=THEME["text_muted"], bg="#F8FAFA").pack(side="left")
 
-        self.lbl_cites_cnt = tk.Label(self.sec_cites_hdr, text="0", font=("Segoe UI", 9, "bold"), fg=THEME["text_primary"], bg="#ECEEF4", padx=6, pady=1)
+        self.lbl_cites_cnt = tk.Label(self.sec_cites_hdr, text="0", font=("Segoe UI", 9, "bold"), fg=THEME["text_primary"], bg="#EEF3F2", padx=6, pady=1)
         self.lbl_cites_cnt.pack(side="right")
 
-        self.lbl_cites_empty = tk.Label(self.sec_cites_frame, text="None found within this library.", font=("Segoe UI", 10), fg=THEME["text_muted"], bg="#F7F7FA")
-        self.cites_cards_frame = tk.Frame(self.sec_cites_frame, bg="#F7F7FA")
+        self.lbl_cites_empty = tk.Label(self.sec_cites_frame, text="None found within this library.", font=("Segoe UI", 10), fg=THEME["text_muted"], bg="#F8FAFA")
+        self.cites_cards_frame = tk.Frame(self.sec_cites_frame, bg="#F8FAFA")
 
         # Separator line
         self.sec_sep = tk.Frame(self.index_container, height=1, bg=THEME["card_border"])
 
         # 3B. Cited By Section
-        self.sec_cited_by_frame = tk.Frame(self.index_container, bg="#F7F7FA")
-        self.sec_cited_by_hdr = tk.Frame(self.sec_cited_by_frame, bg="#F7F7FA")
+        self.sec_cited_by_frame = tk.Frame(self.index_container, bg="#F8FAFA")
+        self.sec_cited_by_hdr = tk.Frame(self.sec_cited_by_frame, bg="#F8FAFA")
         self.sec_cited_by_hdr.pack(fill="x", padx=4, pady=(4, 6))
 
-        cited_title_box = tk.Frame(self.sec_cited_by_hdr, bg="#F7F7FA")
+        cited_title_box = tk.Frame(self.sec_cited_by_hdr, bg="#F8FAFA")
         cited_title_box.pack(side="left")
-        tk.Label(cited_title_box, text="Cited By", font=("Segoe UI", 11, "bold"), fg=THEME["text_primary"], bg="#F7F7FA").pack(side="left", padx=(0, 4))
-        tk.Label(cited_title_box, text="(Incoming Citations)", font=("Segoe UI", 9), fg=THEME["text_muted"], bg="#F7F7FA").pack(side="left")
+        tk.Label(cited_title_box, text="Cited By", font=("Segoe UI", 11, "bold"), fg=THEME["text_primary"], bg="#F8FAFA").pack(side="left", padx=(0, 4))
+        tk.Label(cited_title_box, text="(Incoming Citations)", font=("Segoe UI", 9), fg=THEME["text_muted"], bg="#F8FAFA").pack(side="left")
 
-        self.lbl_cited_by_cnt = tk.Label(self.sec_cited_by_hdr, text="0", font=("Segoe UI", 9, "bold"), fg=THEME["text_primary"], bg="#ECEEF4", padx=6, pady=1)
+        self.lbl_cited_by_cnt = tk.Label(self.sec_cited_by_hdr, text="0", font=("Segoe UI", 9, "bold"), fg=THEME["text_primary"], bg="#EEF3F2", padx=6, pady=1)
         self.lbl_cited_by_cnt.pack(side="right")
 
-        self.lbl_cited_by_empty = tk.Label(self.sec_cited_by_frame, text="None found within this library.", font=("Segoe UI", 10), fg=THEME["text_muted"], bg="#F7F7FA")
-        self.cited_by_cards_frame = tk.Frame(self.sec_cited_by_frame, bg="#F7F7FA")
+        self.lbl_cited_by_empty = tk.Label(self.sec_cited_by_frame, text="None found within this library.", font=("Segoe UI", 10), fg=THEME["text_muted"], bg="#F8FAFA")
+        self.cited_by_cards_frame = tk.Frame(self.sec_cited_by_frame, bg="#F8FAFA")
 
         # Card Pools for Reusable Memory
         self._cites_card_pool = []
@@ -1262,7 +1090,7 @@ class CitationNetworkGUI(ctk.CTk):
             card_frame = tk.Frame(
                 container_frame,
                 bg="#FFFFFF",
-                highlightbackground="#E2E4EC",
+                highlightbackground="#DBE3E2",
                 highlightthickness=1,
                 bd=0
             )
@@ -1270,7 +1098,7 @@ class CitationNetworkGUI(ctk.CTk):
             lbl_idx = tk.Label(
                 card_frame,
                 font=("Consolas", 10, "bold"),
-                fg="#8E7CC3",
+                fg="#186454",
                 bg="#FFFFFF",
                 width=4,
                 anchor="center"
@@ -1283,7 +1111,7 @@ class CitationNetworkGUI(ctk.CTk):
             lbl_title = tk.Label(
                 text_box,
                 font=("Segoe UI", 10, "bold"),
-                fg="#2D3140",
+                fg="#202E33",
                 bg="#FFFFFF",
                 anchor="w",
                 justify="left",
@@ -1294,7 +1122,7 @@ class CitationNetworkGUI(ctk.CTk):
             lbl_sub = tk.Label(
                 text_box,
                 font=("Segoe UI", 9),
-                fg="#5C6378",
+                fg="#58696F",
                 bg="#FFFFFF",
                 anchor="w",
                 justify="left"
@@ -1417,18 +1245,21 @@ class CitationNetworkGUI(ctk.CTk):
 
     # 3. Footer Area
     def _build_footer(self):
-        footer_frame = ctk.CTkFrame(self, fg_color="transparent", height=24)
-        footer_frame.grid(row=2, column=0, sticky="ew", padx=16, pady=(4, 8))
-        footer_frame.grid_columnconfigure(0, weight=1)
-
-        self.lbl_footer = ctk.CTkLabel(
-            footer_frame,
-            text="Citation Network Builder • Academic Research Graph Utility",
-            font=ctk.CTkFont(size=11),
-            text_color=THEME["text_muted"]
-        )
-        self.lbl_footer.grid(row=0, column=0, sticky="w")
-
+        footer = ctk.CTkFrame(self, fg_color=THEME["toolbar"], corner_radius=0)
+        footer.grid(row=4, column=0, sticky="ew", pady=(1, 0))
+        footer.grid_columnconfigure(0, weight=1)
+        self.progress_bar = ctk.CTkProgressBar(footer, height=3, corner_radius=0,
+            fg_color=THEME["card_border"], progress_color=THEME["accent"])
+        self.progress_bar.grid(row=0, column=0, columnspan=2, sticky="ew")
+        self.progress_bar.set(0.0)
+        self.lbl_progress_step = ctk.CTkLabel(
+            footer, text="Ready", font=ctk.CTkFont(size=12), anchor="w",
+            text_color=THEME["text_muted"])
+        self.lbl_progress_step.grid(row=1, column=0, sticky="ew", padx=16, pady=2)
+        self.lbl_metrics = ctk.CTkLabel(
+            footer, text="", font=ctk.CTkFont(size=12), text_color=THEME["text_primary"])
+        self.lbl_metrics.grid(row=1, column=1, padx=16)
+        self._update_metrics()
     # ------------------------------------------------------------------
     # Config & State Helpers
     # ------------------------------------------------------------------
@@ -1479,7 +1310,7 @@ class CitationNetworkGUI(ctk.CTk):
         if self.generate_obsidian_notes.get():
             self.log("Obsidian note export enabled.")
         else:
-            self.log("Obsidian note export disabled (Standalone Graph View mode).")
+            self.log("Obsidian note export disabled.")
 
     def _browse_vault_path(self):
         chosen = filedialog.askdirectory(title="Select Obsidian Vault Directory")
@@ -1493,7 +1324,7 @@ class CitationNetworkGUI(ctk.CTk):
     def log(self, message: str):
         def _append():
             ts = datetime.now().strftime("%H:%M:%S")
-            self.log_textbox.insert("end", f"[{ts}] {message}\n")
+            self.log_textbox.insert("end", f"{ts}    {message}\n")
             self.log_textbox.see("end")
         self.after(0, _append)
 
@@ -1528,7 +1359,9 @@ class CitationNetworkGUI(ctk.CTk):
 
         if not user_id or not api_key:
             self.log("Cannot fetch collections: Zotero User ID or API Key is missing.")
-            self.tabview.set("  Settings (.env)  ")
+            if not self.show_left_panel:
+                self.toggle_left_panel()
+            self.tabview.set("  Settings  ")
             return
 
         def _worker():
@@ -1571,19 +1404,20 @@ class CitationNetworkGUI(ctk.CTk):
             style.theme_use("clam")
         except Exception:
             pass
+        style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
         style.configure(
             "Treeview",
             background="#FFFFFF",
             foreground=THEME["text_primary"],
             fieldbackground="#FFFFFF",
-            rowheight=26,
+            rowheight=round(27 * ctk.ScalingTracker.get_widget_scaling(self.left_card)),
             font=("Segoe UI", 10),
             borderwidth=0
         )
         style.map(
             "Treeview",
-            background=[("selected", THEME["accent"])],
-            foreground=[("selected", "#FFFFFF")]
+            background=[("selected", THEME["selected"])],
+            foreground=[("selected", THEME["accent"])]
         )
 
     def _on_tree_select(self, event=None):
@@ -1636,6 +1470,11 @@ class CitationNetworkGUI(ctk.CTk):
 
     def _on_collection_selected(self):
         key = self.selected_collection_key.get()
+        name = "Entire library" if key == "__root__" else self.tree_data.get(key, {}).get("name", key)
+        self.scope_label.configure(text=name if len(name) <= 38 else name[:35] + "…")
+        if key == getattr(self, "_last_selection", None) and self.process_all_var.get() == (key == "__root__"):
+            return
+        self._last_selection = key
         if key == "__root__":
             self.process_all_var.set(True)
             self.log("Selected: My Library (All Collections)")
@@ -1647,6 +1486,7 @@ class CitationNetworkGUI(ctk.CTk):
     def _on_process_all_toggled(self):
         if self.process_all_var.get():
             self.selected_collection_key.set("__root__")
+            self.scope_label.configure(text="Entire library")
             if self.collection_tree.exists("__root__"):
                 self.collection_tree.selection_set("__root__")
                 self.collection_tree.see("__root__")
@@ -1658,9 +1498,24 @@ class CitationNetworkGUI(ctk.CTk):
                 if self.collection_tree.exists(rk):
                     self.collection_tree.selection_set(rk)
                     self.collection_tree.see(rk)
+            else:
+                self.selected_collection_key.set("")
+                self.scope_label.configure(text="Select a collection")
             self.log("Option selected: Single collection subtree mode")
 
+    def _show_search_hint(self):
+        if not self.collection_search_var.get():
+            self.search_hint.place(x=10, y=5)
+
+    def _focus_filter(self, event=None):
+        if not self.show_left_panel:
+            self.toggle_left_panel()
+        self.tabview.set("  Collections  ")
+        self.entry_search.focus_set()
+        return "break"
+
     def _filter_collection_list(self):
+        self.search_hint.place_forget()
         self._render_tree()
 
     def _render_tree(self, query: str = ""):
@@ -1691,7 +1546,7 @@ class CitationNetworkGUI(ctk.CTk):
             "",
             "end",
             iid="__root__",
-            text="My Library (All Collections)",
+            text="My Library",
             open=root_open
         )
 
@@ -1700,12 +1555,15 @@ class CitationNetworkGUI(ctk.CTk):
         for rk in sorted_roots:
             self._render_tree_item(rk, parent_id="__root__", query=query, matching_keys=matching_keys, active_expanded=active_expanded)
 
+        count = len(matching_keys) if query else len(self.tree_data)
+        self.collection_count.configure(text=f"{count} " + ("match" if count == 1 else "matches") if query
+                                        else f"{count} folders")
         # Restore selection
         sel = self.selected_collection_key.get()
         if sel and self.collection_tree.exists(sel):
             self.collection_tree.selection_set(sel)
             self.collection_tree.see(sel)
-        else:
+        elif not query:
             self.collection_tree.selection_set("__root__")
 
     def _render_tree_item(self, key: str, parent_id: str, query: str, matching_keys: set, active_expanded: set):
@@ -1821,7 +1679,9 @@ class CitationNetworkGUI(ctk.CTk):
 
         if not user_id or not api_key:
             messagebox.showwarning("Missing Credentials", "Please enter your Zotero User ID and API Key in Settings.")
-            self.tabview.set("  Settings (.env)  ")
+            if not self.show_left_panel:
+                self.toggle_left_panel()
+            self.tabview.set("  Settings  ")
             return
 
         if gen_notes and (not vault_path or not os.path.exists(vault_path)):
@@ -1830,21 +1690,26 @@ class CitationNetworkGUI(ctk.CTk):
                 "Obsidian Vault directory path is required when note generation is enabled.\n\n"
                 "Please configure a valid folder in Settings or uncheck 'Generate Obsidian Markdown Notes'."
             )
-            self.tabview.set("  Settings (.env)  ")
+            if not self.show_left_panel:
+                self.toggle_left_panel()
+            self.tabview.set("  Settings  ")
             return
 
         selected_key = self.selected_collection_key.get()
-        is_all = self.process_all_var.get() or (selected_key == "__root__")
+        if not self.process_all_var.get() and (selected_key == "__root__" or selected_key not in self.tree_data):
+            messagebox.showwarning("Choose a collection", "Select a collection or check Entire library.")
 
-        if not is_all and not selected_key:
-            messagebox.showwarning("No Collection Selected", "Please select a collection from the list or check 'Process All Collections'.")
+            if not self.show_left_panel:
+                self.toggle_left_panel()
             self.tabview.set("  Collections  ")
             return
+
+        is_all = self.process_all_var.get() or selected_key == "__root__"
 
         # Prepare UI State
         self.is_running = True
         self.stop_requested = False
-        self.btn_start.configure(state="disabled", text="Processing Network...")
+        self.btn_start.configure(state="disabled", text="Building…")
         self.btn_stop.configure(state="normal")
         self.progress_bar.set(0.0)
         self.lbl_progress_step.configure(text="Initializing pipeline...")
@@ -1852,10 +1717,8 @@ class CitationNetworkGUI(ctk.CTk):
         # Reset Metrics
         self._update_metrics(papers="0", doi="0", edges="0", notes="0")
 
-        self.log("\n=======================================================")
         mode_str = "With Obsidian Notes" if gen_notes else "Standalone GUI Graph Mode"
-        self.log(f"Starting Citation Network Build ({mode_str}) [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]")
-        self.log("=======================================================")
+        self.log(f"Building network · {mode_str}")
 
         def _pipeline_worker():
             try:
@@ -1953,12 +1816,11 @@ class CitationNetworkGUI(ctk.CTk):
                     dest_folder = vault_path if is_all else os.path.join(vault_path, ObsidianWriter.sanitize_filename(target_name))
 
                     self.set_progress(100, 100, "✓ Citation Network successfully built!")
-                    self.log("\n=======================================================")
+
                     self.log("✓ SUCCESS: Citation network notes generated!")
                     self.log(f"  • Notes Written: {total_notes} (Created: {created}, Updated: {updated})")
                     self.log(f"  • Citation Edges: {edges}")
                     self.log(f"  • Destination Folder: {dest_folder}")
-                    self.log("=======================================================")
 
                     messagebox.showinfo(
                         "Network Build Complete",
@@ -1969,12 +1831,11 @@ class CitationNetworkGUI(ctk.CTk):
                     )
                 else:
                     self.set_progress(100, 100, "✓ Citation Network mapped (Obsidian notes skipped)!")
-                    self.log("\n=======================================================")
+
                     self.log("✓ SUCCESS: Citation network mapped successfully!")
                     self.log(f"  • Connected Papers: {connected}/{total_papers}")
                     self.log(f"  • Citation Edges: {edges}")
                     self.log("  • Obsidian Notes: Skipped (Standalone Mode)")
-                    self.log("=======================================================")
 
                     messagebox.showinfo(
                         "Network Build Complete",
@@ -1990,7 +1851,7 @@ class CitationNetworkGUI(ctk.CTk):
                 messagebox.showerror("Execution Error", f"An error occurred:\n{e}")
             finally:
                 self.is_running = False
-                self.after(0, lambda: self.btn_start.configure(state="normal", text="Build Citation Network"))
+                self.after(0, lambda: self.btn_start.configure(state="normal", text="Build network"))
                 self.after(0, lambda: self.btn_stop.configure(state="disabled"))
 
         threading.Thread(target=_pipeline_worker, daemon=True).start()

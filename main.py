@@ -1,7 +1,7 @@
 """
 Citation Network Builder
 ========================
-Version: 1.2.0
+Version: 1.2.1
 
 Entry Point:
 - python main.py                             -> Desktop GUI (default)

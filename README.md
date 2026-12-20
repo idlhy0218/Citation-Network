@@ -3,7 +3,7 @@
   <h1>Citation Network Builder</h1>
   <p>
     <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
-    <img src="https://img.shields.io/badge/version-1.2.0-8E7CC3?style=flat-square" alt="Version">
+    <img src="https://img.shields.io/badge/version-1.2.1-186454?style=flat-square" alt="Version">
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square" alt="Platform">
   </p>
   <p>
@@ -42,35 +42,14 @@ OBSIDIAN_VAULT_PATH=C:\Users\Name\Vault  # Absolute path to your Obsidian Vault
 
 ---
 
-## How to Use the GUI (4 Panels)
+## Using the desktop app
 
-The app features a wide 4-column layout where each panel can be resized or collapsed using the top header buttons:
+![Citation graph with sample records](assets/workspace.png)
 
-```
-[Collections]          [Console & Run]       [Graph View]            [Citation Index]
-+--------------------+---------------------+-----------------------+---------------------+
-| 1. Select Folder   | 2. Click Build      | 3. Explore Graph      | 4. Inspect & Zotero |
-|                    |                     |                       |                     |
-| - My Library       | [Build Network]     | - Drag nodes (spring) | - Paper details     |
-|   ├─ AI Papers     | - Real-time logs    | - Zoom & pan          | - Cites [1], [2]... |
-|   └─ Biology       | - Progress bar      | - Settings & Palette  | - [Open in Zotero]  |
-+--------------------+---------------------+-----------------------+---------------------+
-```
-
-1. **Panel 1: Collections (Left)**
-   - Click to select the Zotero folder you want to analyze (or choose **`My Library`** for all papers).
-2. **Panel 2: Console & Run (Center-Left)**
-   - Click **`Build Citation Network`**. Watch the real-time progress bar and log terminal.
-3. **Panel 3: Graph View (Center-Right)**
-   - View your citation network rendered in high definition.
-   - **Navigate**: Mouse wheel to zoom, drag background to pan.
-   - **Interact**: Drag any node to pull connected papers via elastic physics springs.
-   - **Customize**: Click **`Settings & Palette`** to adjust Node Size, Link Distance, Repel Force, or pick custom colors from the 2D spectrum picker.
-4. **Panel 4: Citation Index (Right)**
-   - Click the **`Citation Index`** button in the top header to toggle this panel.
-   - Displays the selected paper's outgoing references (**Cites**) and incoming citations (**Cited By**) in numbered cards (`[1]`, `[2]`, ...).
-   - Click any card to hop directly to that paper in the graph.
-   - Click **`Open in Zotero`** to immediately focus and highlight the paper in desktop Zotero!
+1. Choose a Zotero collection in **Library**. Use **Ctrl+F** to filter folders and **Esc** to clear the filter. Check the scope in the toolbar. **Entire library** selects all collections.
+2. Enable **Create Obsidian notes** if needed and click **Build network**. Toggle **Activity** to show or hide the log.
+3. In **Graph**, scroll to zoom, drag the background to pan and move individual nodes by dragging. Use **Style** to adjust layout and colors. Labels give priority to selected papers and search matches when space is tight.
+4. Open **Citation index** and select a paper. **Cites** lists outgoing references and **Cited By** lists incoming citations. Click any record to navigate or choose **Open in Zotero** to inspect the source.
 
 ---
 
@@ -88,7 +67,7 @@ Notes are automatically organized inside your vault under a folder matching your
 
 ## Helpful Tips & FAQ
 
-- **Don't use Obsidian?** No problem! Uncheck **`Generate Obsidian Notes`** in the GUI (or run `python main.py --cli --no-obsidian` in terminal) to use the app as a standalone 2D citation graph visualizer without writing any markdown files.
+- **Don't use Obsidian?** No problem! Uncheck **`Create Obsidian notes`** in the GUI (or run `python main.py --cli --no-obsidian` in terminal) to use the app as a standalone 2D citation graph visualizer without writing any markdown files.
 - **Do papers need DOIs?** Yes, OpenAlex matches citations via DOIs. Papers with DOIs in Zotero will automatically connect.
 - **Can I re-run on the same folder?** Yes! Re-running safely updates citations. Any personal notes written below the auto-generated section in Obsidian are preserved.
 - **Is my data safe?** Yes. Your `.env` API keys stay entirely on your local machine and are never shared.
