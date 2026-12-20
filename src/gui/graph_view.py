@@ -3,9 +3,8 @@ src/graph_view.py
 =================
 Interactive, Obsidian-style Citation Graph View widget for CustomTkinter.
 Supports:
-- Live 60FPS Force-Directed Physics Animation Loop with Elastic Spring Dragging
-  (Dragging a node actively pulls connected neighbors with smooth spring physics)
-- Obsidian Dark Aesthetic with glowing node halos and subtle dark palette
+- Force-directed layout with a lightweight interactive node layer
+- High-contrast node halos and a light canvas
 - Smooth Zoom (centered at mouse cursor) & Pan (click-and-drag)
 - Hover Focus (fades unrelated nodes/edges) & Clean Tooltip Card
 - Node Search / Filter
@@ -16,7 +15,6 @@ import math
 import time
 import random
 import colorsys
-import textwrap
 import numpy as np
 import tkinter as tk
 from PIL import Image, ImageTk
@@ -83,6 +81,9 @@ class GraphView(ctk.CTkFrame):
         self.hovered_doi: str | None = None
         self.selected_doi: str | None = None
         self.dragged_doi: str | None = None
+        self._layer_doi = None
+        self._focus_links = []
+        self._grab_offset = (0, 0)
         self.drag_start_x = 0
         self.drag_start_y = 0
         self.is_panning = False
@@ -395,6 +396,8 @@ class GraphView(ctk.CTkFrame):
         self.canvas.bind("<ButtonPress-3>", self._on_right_mouse_down)
         self.canvas.bind("<B3-Motion>", self._on_right_mouse_drag)
         self.canvas.bind("<Motion>", self._on_mouse_move)
+        self.canvas.bind("<Leave>", self._on_mouse_leave)
+        self.canvas.bind("<ButtonRelease-3>", self._on_right_mouse_up)
         self.canvas.bind("<MouseWheel>", self._on_mouse_wheel)
         self.canvas.bind("<Button-4>", lambda e: self._zoom_step(1.2, e.x, e.y))
         self.canvas.bind("<Button-5>", lambda e: self._zoom_step(0.8, e.x, e.y))
@@ -656,6 +659,8 @@ class GraphView(ctk.CTkFrame):
         """
         Populates graph data on build completion and starts the live physics simulation.
         """
+        self._pause_layout()
+        self.is_panning = False
         self.selected_doi = self.hovered_doi = self.dragged_doi = None
         if callable(self.on_node_selected):
             self.on_node_selected(None)
@@ -683,8 +688,8 @@ class GraphView(ctk.CTkFrame):
         for i, doi in enumerate(all_dois):
             p = all_papers[doi]
             citekey = p.get('citekey', '') or doi[:10]
-            title = p.get('title', 'Untitled')
-            authors = p.get('authors', [])
+            title = p.get('title') or 'Untitled'
+            authors = p.get('authors') or []
             year = str(p.get('year', ''))
             citation_count = p.get('citation_count', 0)
             if not isinstance(citation_count, (int, float)):
@@ -762,8 +767,17 @@ class GraphView(ctk.CTkFrame):
     # ------------------------------------------------------------------
     # Live Interactive Physics Loop (Elastic, Spring-like Motion)
     # ------------------------------------------------------------------
+    def _pause_layout(self):
+        if self._anim_timer_id is not None:
+            self.after_cancel(self._anim_timer_id)
+            self._anim_timer_id = None
+        self.is_animating = False
+        self.alpha = 0.0
+
     def wake_simulation(self, energy: float = 0.5):
         """Wakes up the physics simulation loop with given energy level."""
+        if self.dragged_doi:
+            return
         self.alpha = max(self.alpha, energy)
         if not self.is_animating:
             self.is_animating = True
@@ -775,16 +789,15 @@ class GraphView(ctk.CTkFrame):
             self.is_animating = False
             return
 
-        is_dragging = (self.dragged_doi is not None)
+        self._anim_timer_id = None
+        if self.dragged_doi:
+            self.is_animating = False
+            return
 
-        if self.alpha > 0.015 or is_dragging:
+        if self.alpha > 0.015:
             t_start = time.perf_counter()
-
-            step_alpha = max(self.alpha, 0.35) if is_dragging else self.alpha
-            self._simulate_step(dt=0.32, steps=1, alpha_scale=step_alpha)
-
-            if not is_dragging:
-                self.alpha *= 0.93
+            self._simulate_step(dt=0.32, steps=1, alpha_scale=self.alpha)
+            self.alpha *= 0.93
 
             self.redraw()
 
@@ -961,6 +974,8 @@ class GraphView(ctk.CTkFrame):
         if cw <= 10 or ch <= 10:
             return
 
+        self._layer_doi = None
+        self._focus_links = []
         # Placeholder when no data loaded yet
         if not self.nodes:
             if self._bg_image_id:
@@ -970,7 +985,12 @@ class GraphView(ctk.CTkFrame):
             return
 
         # Active / highlighted set
-        active_node = self.hovered_doi or self.selected_doi
+        movable = self.dragged_doi or self.hovered_doi
+        active_node = movable or self.selected_doi
+        focus_links = []
+        cx, cy = cw / 2 + self.offset_x, ch / 2 + self.offset_y
+        screen = {doi: (cx + node["x"] * self.zoom, cy + node["y"] * self.zoom)
+                  for doi, node in self.nodes.items()}
         connected_dois = set()
         if active_node and active_node in self.nodes:
             connected_dois.add(active_node)
@@ -991,8 +1011,12 @@ class GraphView(ctk.CTkFrame):
             if not ns or not nt:
                 continue
 
-            sx, sy = self._world_to_screen(ns["x"], ns["y"])
-            tx, ty = self._world_to_screen(nt["x"], nt["y"])
+            if movable in (src_doi, tgt_doi):
+                outgoing = src_doi == movable
+                focus_links.append((tgt_doi if outgoing else src_doi, outgoing))
+                continue
+            sx, sy = screen[src_doi]
+            tx, ty = screen[tgt_doi]
 
             # Cull offscreen edges
             if (sx < -80 and tx < -80) or (sx > cw + 80 and tx > cw + 80) or \
@@ -1055,7 +1079,7 @@ class GraphView(ctk.CTkFrame):
             })
 
         # 2. Build Focus Ring in Scene
-        if active_node and active_node in self.nodes:
+        if not movable and active_node and active_node in self.nodes:
             an = self.nodes[active_node]
             asx, asy = self._world_to_screen(an["x"], an["y"])
             ar = max(an["radius"] * self.zoom, 4.0)
@@ -1072,7 +1096,9 @@ class GraphView(ctk.CTkFrame):
         labels = []
 
         for doi, n in self.nodes.items():
-            sx, sy = self._world_to_screen(n["x"], n["y"])
+            if doi == movable:
+                continue
+            sx, sy = screen[doi]
             r = max(n["radius"] * self.zoom, 4.0)
 
             if sx < -50 or sx > cw + 50 or sy < -50 or sy > ch + 50:
@@ -1162,6 +1188,17 @@ class GraphView(ctk.CTkFrame):
             x, y, radius = node["x"], node["y"], node["radius"]
             reserve((x-radius, y-radius, x+radius, y+radius))
 
+        if movable:
+            x, y = screen[movable]
+            r = max(4, self.nodes[movable]["radius"] * self.zoom) + 5
+            reserve((x-r, y-r, x+r, y+r))
+            self._create_focus_layer(movable, focus_links)
+            if not self.dragged_doi:
+                self._draw_tooltip(movable, cw, ch)
+                box = self.canvas.bbox("tooltip")
+                if box:
+                    reserve(box)
+
         font_sz = max(int(9 * min(self.zoom, 1.2)), 8)
         for priority, text, sx, sy in sorted(labels, key=lambda row: row[0], reverse=True):
             focus, match, connected, _, radius = priority
@@ -1179,14 +1216,12 @@ class GraphView(ctk.CTkFrame):
                     reserve(rect)
                     break
             else:
-                if focus:
-                    self.canvas.coords(item, min(max(sx, dx), cw-dx), min(sy+gap+dy, ch-dy))
-                else:
-                    self.canvas.delete(item)
+                self.canvas.delete(item)
 
         # 8. Draw Hover Tooltip on Top
-        if self.hovered_doi and self.hovered_doi in self.nodes:
-            self._draw_tooltip(self.hovered_doi, cw, ch)
+        if movable:
+            self.canvas.tag_raise("focus_layer")
+            self.canvas.tag_raise("tooltip")
 
     def _draw_empty_placeholder(self, cw: float, ch: float):
         x, y = cw / 2, ch / 2 - 34
@@ -1206,85 +1241,121 @@ class GraphView(ctk.CTkFrame):
                                 fill=GRAPH_THEME["text_muted"], justify="center", tags="overlay")
 
     def _draw_tooltip(self, doi: str, cw: float, ch: float):
+        """Size each block using Tk's actual wrapped text, including font fallback."""
+        c = self.canvas
+        c.delete("tooltip")
         n = self.nodes[doi]
         sx, sy = self._world_to_screen(n["x"], n["y"])
+        margin, pad, gap = 6, 12, 5
+        width = min(400, int(cw) - 2 * margin)
+        inner = width - 2 * pad
+        room = int(ch) - 2 * (margin + pad)
+        if inner < 40 or room < 16:
+            return
 
-        # Dynamically wrap title to maximum 42 chars per line (up to 2 lines)
-        raw_title = n["title"].strip() or "Untitled"
-        title_lines = textwrap.wrap(raw_title, width=42)
-        if len(title_lines) > 2:
-            title_lines = title_lines[:2]
-            if not title_lines[1].endswith("..."):
-                title_lines[1] = title_lines[1][:38] + "..."
-        if not title_lines:
-            title_lines = ["Untitled"]
-
-        author_str = n["authors"][0] if n["authors"] else "Unknown"
-        if len(n["authors"]) > 1:
-            author_str += " et al."
-        year_str = f" ({n['year']})" if n['year'] else ""
-
-        stats_str = f"In-Folder Cites: {n['out_deg']}  |  Cited By: {n['in_deg']}  |  Total Cites: {n['citation_count']}"
-
-        card_w = 380
-        title_h = len(title_lines) * 17
-        card_h = 24 + title_h + 17 + 18
-        tx = sx + 16
-        ty = sy - 34
-
-        if tx + card_w > cw - 10:
-            tx = sx - card_w - 16
-        if tx < 10:
-            tx = 10
-        if ty + card_h > ch - 10:
-            ty = ch - card_h - 10
-        if ty < 10:
-            ty = 10
-
-        self.canvas.create_rectangle(
-            tx, ty, tx + card_w, ty + card_h,
-            fill=GRAPH_THEME["tooltip_bg"],
-            outline=GRAPH_THEME["tooltip_border"],
-            width=1.0,
-            tags="overlay"
+        authors = n["authors"] or []
+        author = str(authors[0]) if authors else "Unknown"
+        if len(authors) > 1:
+            author += " et al."
+        year = f" ({n['year']})" if n["year"] else ""
+        blocks = (
+            (n["title"] or "Untitled", ("Segoe UI", 10, "bold"), "#FFFFFF", 3),
+            (f"[{n['citekey']}]{year}  •  {author}", ("Segoe UI", 9), "#D1D5E2", 2),
+            (f"In-Folder Cites: {n['out_deg']}  |  Cited By: {n['in_deg']}  |  Total Cites: {n['citation_count']}",
+             ("Segoe UI", 9), "#F2C483", 3),
         )
+        tags = ("overlay", "tooltip")
+        card = c.create_rectangle(0, 0, 0, 0, fill=GRAPH_THEME["tooltip_bg"],
+                                  outline=GRAPH_THEME["tooltip_border"], tags=tags)
+        top = pad
+        for text, font, color, lines in blocks:
+            # Measure on the same canvas used for drawing. Character counts and
+            # fixed line heights fail for Korean, mixed scripts and high DPI.
+            text = " ".join(str(text).split()) or "—"
+            item = c.create_text(pad + 1, top, anchor="nw", text="Ag한", width=inner-4,
+                                 font=font, fill=color, tags=tags)
+            _, y1, _, y2 = c.bbox(item)
+            limit = min(room, (y2 - y1) * lines)
+            if limit < y2 - y1:
+                c.delete(item)
+                break
 
-        offset_y = ty + 12
-        for t_line in title_lines:
-            self.canvas.create_text(
-                tx + 12, offset_y,
-                text=t_line,
-                font=("Segoe UI", 10, "bold"),
-                fill="#FFFFFF",
-                anchor="w",
-                width=356,
-                tags="overlay"
-            )
-            offset_y += 17
+            def fits(value):
+                c.itemconfigure(item, text=value)
+                x1, y1, x2, y2 = c.bbox(item)
+                return y2 - y1 <= limit and x2 - x1 <= inner
 
-        self.canvas.create_text(
-            tx + 12, offset_y,
-            text=f"{author_str}{year_str}  •  [{n['citekey']}]",
-            font=("Segoe UI", 9),
-            fill="#D1D5E2",
-            anchor="w",
-            width=356,
-            tags="overlay"
-        )
-        offset_y += 17
+            if not fits(text):
+                lo, hi = 0, len(text)
+                while lo < hi:
+                    mid = (lo + hi + 1) // 2
+                    if fits(text[:mid].rstrip() + "…"):
+                        lo = mid
+                    else:
+                        hi = mid - 1
+                fits(text[:lo].rstrip() + "…")
+            bottom = c.bbox(item)[3]
+            room -= bottom - top + gap
+            top = bottom + gap
 
-        self.canvas.create_text(
-            tx + 12, offset_y,
-            text=stats_str,
-            font=("Segoe UI", 9),
-            fill=GRAPH_THEME["node_search"],
-            anchor="w",
-            width=356,
-            tags="overlay"
-        )
+        if top == pad:
+            c.delete("tooltip")
+            return
+        height = top - gap + pad
+        offset = max(n["radius"] * self.zoom, 4) + 12
+        x, y = sx + offset, sy - 30
+        if x + width > cw - margin:
+            x = sx - offset - width
+        if x < margin:
+            x = sx - width / 2
+            y = sy + offset if sy + offset + height <= ch - margin else sy - offset - height
+        x = min(max(margin, x), cw - margin - width)
+        y = min(max(margin, y), ch - margin - height)
+        c.coords(card, 0, 0, width, height)
+        c.move("tooltip", round(x), round(y))
+
+    def _simplify_hub_links(self):
+        # Retain every connection. Wide strokes and arrowheads are costly on
+        # Windows for very high-degree nodes. Restore them on the drop redraw.
+        if self.dragged_doi and len(self._focus_links) > 64:
+            self.canvas.itemconfigure("focus_link", width=1, arrow="none")
+
+    def _create_focus_layer(self, doi, links):
+        """Keep movable geometry separate from the expensive static raster."""
+        self._layer_doi = doi
+        self._focus_links = []
+        c = self.canvas
+        tags = ("overlay", "focus_layer")
+        for other, outgoing in links:
+            node = self.nodes[other]
+            end = self._world_to_screen(node["x"], node["y"])
+            line = c.create_line(0, 0, 0, 0, width=2, fill=GRAPH_THEME["edge_highlight"],
+                                 arrow="last" if outgoing else "first", tags=(*tags, "focus_link"))
+            self._focus_links.append((line, *end, max(4, node["radius"] * self.zoom)))
+        self._simplify_hub_links()
+        self._halo = c.create_oval(0, 0, 0, 0, outline=GRAPH_THEME["node_highlight"], width=2, tags=tags)
+        self._dot = c.create_oval(0, 0, 0, 0, fill=GRAPH_THEME["node_highlight"],
+                                  outline=GRAPH_THEME["text_primary"], width=2, tags=tags)
+        self._move_focus_layer()
+
+    def _move_focus_layer(self):
+        node = self.nodes[self._layer_doi]
+        x, y = self._world_to_screen(node["x"], node["y"])
+        r = max(4, node["radius"] * self.zoom)
+        coords = self.canvas.coords
+        for line, tx, ty, radius in self._focus_links:
+            dx, dy = tx - x, ty - y
+            length = math.hypot(dx, dy)
+            if length <= radius + r + 2:
+                coords(line, -50, -50, -50, -50)
+                continue
+            ux, uy = dx / length, dy / length
+            coords(line, x + r*ux, y + r*uy, tx - radius*ux, ty - radius*uy)
+        coords(self._halo, x-r-4, y-r-4, x+r+4, y+r+4)
+        coords(self._dot, x-r, y-r, x+r, y+r)
 
     # ------------------------------------------------------------------
-    # Mouse & Event Handlers (Active Dragging with Spring Physics)
+    # Mouse & Event Handlers
     # ------------------------------------------------------------------
     def _find_node_at(self, sx: float, sy: float) -> str | None:
         if not self.doi_list or self.pos is None:
@@ -1305,26 +1376,27 @@ class GraphView(ctk.CTkFrame):
 
     def _on_mouse_down(self, event):
         hit_doi = self._find_node_at(event.x, event.y)
+        self.drag_start_x, self.drag_start_y = event.x, event.y
+        self.hovered_doi = None
+        self.selected_doi = hit_doi
         if hit_doi:
+            self._pause_layout()
             self.dragged_doi = hit_doi
-            self.selected_doi = hit_doi
-            idx = self.doi_to_idx.get(hit_doi)
-            if idx is not None and self.pinned is not None:
-                self.pinned[idx] = True
-            self.nodes[hit_doi]["is_pinned"] = True
-            # Wake up live simulation so neighbors actively respond
-            self.wake_simulation(energy=0.7)
-            if callable(self.on_node_selected):
-                self.on_node_selected(hit_doi)
+            node = self.nodes[hit_doi]
+            x, y = self._world_to_screen(node["x"], node["y"])
+            self._grab_offset = (x - event.x, y - event.y)
+            self.pinned[self.doi_to_idx[hit_doi]] = True
+            node["is_pinned"] = True
+            self.canvas.delete("tooltip")
+            if self._layer_doi != hit_doi:
+                self.redraw()
+            else:
+                self._simplify_hub_links()
         else:
             self.is_panning = True
-            self.selected_doi = None
             if callable(self.on_node_selected):
                 self.on_node_selected(None)
-
-        self.drag_start_x = event.x
-        self.drag_start_y = event.y
-        self.redraw()
+            self.redraw()
 
     def select_and_focus_node(self, doi: str):
         """Focuses and highlights a specific node programmatically, centering viewport."""
@@ -1344,7 +1416,8 @@ class GraphView(ctk.CTkFrame):
 
         if self.dragged_doi and self.dragged_doi in self.nodes:
             # Set pinned position directly to mouse world coordinates
-            wx, wy = self._screen_to_world(event.x, event.y)
+            ox, oy = self._grab_offset
+            wx, wy = self._screen_to_world(event.x + ox, event.y + oy)
             idx = self.doi_to_idx.get(self.dragged_doi)
             if idx is not None and self.pos is not None:
                 self.pos[idx, 0] = wx
@@ -1357,8 +1430,9 @@ class GraphView(ctk.CTkFrame):
             n["vx"] = 0.0
             n["vy"] = 0.0
 
-            # Actively inject energy into physics so springs pull connected neighbors!
-            self.wake_simulation(energy=0.55)
+            # Move existing items immediately, without rebuilding the raster or all-pairs forces.
+            if self._layer_doi == self.dragged_doi:
+                self._move_focus_layer()
             self.drag_start_x = event.x
             self.drag_start_y = event.y
         elif self.is_panning:
@@ -1369,18 +1443,36 @@ class GraphView(ctk.CTkFrame):
             self.redraw()
 
     def _on_mouse_up(self, event):
-        if self.dragged_doi and self.dragged_doi in self.nodes:
-            idx = self.doi_to_idx.get(self.dragged_doi)
-            if idx is not None and self.pinned is not None:
-                self.pinned[idx] = False
-            self.nodes[self.dragged_doi]["is_pinned"] = False
-            # Allow gentle spring wobble to settle naturally
-            self.wake_simulation(energy=0.4)
-        self.dragged_doi = None
+        doi = self.dragged_doi
         self.is_panning = False
-        self.redraw()
+        if not doi or doi not in self.nodes:
+            return
+        # A release can arrive before the last coalesced motion event.
+        self._on_mouse_drag(event)
+        self.pinned[self.doi_to_idx[doi]] = False
+        self.nodes[doi]["is_pinned"] = False
+        self.dragged_doi = None
+        self.canvas.configure(cursor="")
+        # Defer potentially expensive detail-panel population until the drop.
+        if callable(self.on_node_selected):
+            self.on_node_selected(doi)
+        # Allow gentle spring wobble to settle naturally on small graphs.
+        # Preserve the exact drop point on dense graphs until Layout is requested.
+        if len(self.nodes) <= 100 and len(self.edges) <= 300:
+            self.wake_simulation(energy=0.18)
+        else:
+            self.redraw()
+
+    def _on_mouse_leave(self, event):
+        if self.hovered_doi and not self.dragged_doi:
+            self.hovered_doi = None
+            self.canvas.configure(cursor="")
+            self.redraw()
 
     def _on_right_mouse_down(self, event):
+        if self.dragged_doi:
+            return
+        self._on_mouse_leave(event)
         self.is_panning = True
         self.drag_start_x = event.x
         self.drag_start_y = event.y
@@ -1393,6 +1485,9 @@ class GraphView(ctk.CTkFrame):
             self.drag_start_y = event.y
             self.redraw()
 
+    def _on_right_mouse_up(self, event):
+        self.is_panning = False
+
     def _on_mouse_move(self, event):
         if self.is_panning or self.dragged_doi:
             return
@@ -1404,6 +1499,8 @@ class GraphView(ctk.CTkFrame):
             self.redraw()
 
     def _on_mouse_wheel(self, event):
+        if self.dragged_doi:
+            return
         factor = 1.15 if event.delta > 0 else 0.87
         self._zoom_step(factor, event.x, event.y)
 

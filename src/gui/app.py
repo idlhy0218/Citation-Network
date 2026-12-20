@@ -66,7 +66,7 @@ class CitationNetworkGUI(ctk.CTk):
         super().__init__()
 
         # Window Configuration (4-Column Capable Wide Layout)
-        self.title("Citation Network Builder v1.2.1")
+        self.title("Citation Network Builder v1.2.2")
         scale = ctk.ScalingTracker.get_window_scaling(self)
         w = min(1320, int(self.winfo_screenwidth() / scale) - 52)
         h = min(820, int(self.winfo_screenheight() / scale) - 92)
@@ -80,6 +80,10 @@ class CitationNetworkGUI(ctk.CTk):
         # Runtime State & Paths
         workspace_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         self.assets_dir = os.path.join(workspace_root, 'assets')
+        # A one-file build extracts assets to a temporary directory. Keep user
+        # settings and the OpenAlex cache alongside the portable executable.
+        if getattr(sys, "frozen", False):
+            workspace_root = os.path.dirname(os.path.abspath(sys.executable))
         self.env_path = os.path.join(workspace_root, '.env')
         self.cache_file = os.path.join(workspace_root, 'cache', 'openalex_cache.json')
         load_dotenv(self.env_path)

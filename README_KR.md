@@ -3,13 +3,17 @@
   <h1>Citation Network Builder</h1>
   <p>
     <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
-    <img src="https://img.shields.io/badge/version-1.2.1-186454?style=flat-square" alt="Version">
+    <img src="https://img.shields.io/badge/version-1.2.2-186454?style=flat-square" alt="Version">
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square" alt="Platform">
   </p>
   <p>
     <b>Zotero에 저장된 논문들의 인용 관계를 OpenAlex로 자동 분석하여,<br>Obsidian 상호 연결 노트 및 데스크톱 인터랙티브 2D 인용망 그래프로 시각화해주는 연구용 도구입니다.</b>
   </p>
 </div>
+
+**Windows x64** — [휴대용 실행 파일 다운로드](https://github.com/idlhy0218/Citation-Network/releases/download/v1.2.2/Citation-Network-1.2.2-windows-x64.exe) · 쓰기 가능한 전용 폴더에서 실행하세요. 설정과 캐시는 실행 파일 옆에 저장됩니다. 아래 설치 과정은 소스 실행용입니다.
+
+노드 위에 마우스를 올리면 화면 폭과 글자 크기에 맞춰 논문 정보가 표시됩니다. 드래그 중에는 해당 노드와 직접 연결된 선만 움직입니다. 노드 100개 또는 연결선 300개를 초과하는 그래프는 놓은 위치를 유지하며 **Layout**을 누르면 재배치됩니다.
 
 ---
 

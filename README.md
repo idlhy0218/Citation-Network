@@ -3,13 +3,17 @@
   <h1>Citation Network Builder</h1>
   <p>
     <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
-    <img src="https://img.shields.io/badge/version-1.2.1-186454?style=flat-square" alt="Version">
+    <img src="https://img.shields.io/badge/version-1.2.2-186454?style=flat-square" alt="Version">
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square" alt="Platform">
   </p>
   <p>
     <b>Analyze citation relationships in your Zotero library with OpenAlex, generate linked Obsidian notes,<br>and explore an interactive 2D citation graph with deep links back to desktop Zotero.</b>
   </p>
 </div>
+
+**Windows x64** — [Download the portable app](https://github.com/idlhy0218/Citation-Network/releases/download/v1.2.2/Citation-Network-1.2.2-windows-x64.exe). Run it in a dedicated writable folder. Settings and cache stay next to the executable. The setup below is for running from source.
+
+Hover cards adapt to font size and window width. During a drag, only the active node and its incident links move. Graphs with over 100 nodes or 300 links keep the drop position until you choose **Layout**.
 
 ---
 

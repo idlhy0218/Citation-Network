@@ -8,6 +8,11 @@ from src.gui import app
 
 
 class DesktopTest(unittest.TestCase):
+    @staticmethod
+    def cancel_timers(root):
+        for timer in root.tk.call("after", "info"):
+            root.tk.call("after", "cancel", timer)
+
     def setUp(self):
         self.enter = self.enterContext if hasattr(self, "enterContext") else self._patch
         self.enter(patch.object(app, "load_dotenv"))
@@ -20,7 +25,9 @@ class DesktopTest(unittest.TestCase):
             if "display" not in str(exc):
                 raise
             self.skipTest("No display")
+        # CTk also schedules global DPI/font checks against this temporary Tcl root.
         self.addCleanup(w.destroy)
+        self.addCleanup(self.cancel_timers, w)
         w.attributes("-alpha", 0)
         self.errors = []
         w.report_callback_exception = lambda cls, err, tb: self.errors.append(str(err))
