@@ -11,6 +11,12 @@
   </p>
 </div>
 
+<p align="center">
+  <img src="assets/demo.gif" width="800" alt="A Zotero collection becomes a citation graph and linked Obsidian notes" />
+  <br>
+  <a href="https://github.com/idlhy0218/Citation-Network/raw/refs/heads/main/promo/v2/Citation-Network-Builder-v2.mp4">Download the 30-second demo with sound (MP4, 1080p)</a>
+</p>
+
 **Windows x64** — [Download the portable app](https://github.com/idlhy0218/Citation-Network/releases/download/v1.2.2/Citation-Network-1.2.2-windows-x64.exe). Run it in a dedicated writable folder. Settings and cache stay next to the executable. The setup below is for running from source.
 
 Hover cards adapt to font size and window width. During a drag, only the active node and its incident links move. Graphs with over 100 nodes or 300 links keep the drop position until you choose **Layout**.

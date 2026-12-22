@@ -11,6 +11,12 @@
   </p>
 </div>
 
+<p align="center">
+  <img src="assets/demo.gif" width="800" alt="Zotero 컬렉션에서 인용망을 만들고 Obsidian 노트 사이를 이동하는 모습" />
+  <br>
+  <a href="https://github.com/idlhy0218/Citation-Network/raw/refs/heads/main/promo/v2/Citation-Network-Builder-v2.mp4">소리 있는 30초 소개 영상 다운로드 (MP4, 1080p)</a>
+</p>
+
 **Windows x64** — [휴대용 실행 파일 다운로드](https://github.com/idlhy0218/Citation-Network/releases/download/v1.2.2/Citation-Network-1.2.2-windows-x64.exe) · 쓰기 가능한 전용 폴더에서 실행하세요. 설정과 캐시는 실행 파일 옆에 저장됩니다. 아래 설치 과정은 소스 실행용입니다.
 
 노드 위에 마우스를 올리면 화면 폭과 글자 크기에 맞춰 논문 정보가 표시됩니다. 드래그 중에는 해당 노드와 직접 연결된 선만 움직입니다. 노드 100개 또는 연결선 300개를 초과하는 그래프는 놓은 위치를 유지하며 **Layout**을 누르면 재배치됩니다.
